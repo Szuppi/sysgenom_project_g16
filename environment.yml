@@ -1,0 +1,11 @@
+name: sysgenomics
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - r-base
+  - bioconductor-deseq2
+  - r-ggplot2
+  - bioconductor-variancepartition
+  - gh
