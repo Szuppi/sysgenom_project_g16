@@ -1,19 +1,63 @@
-The repository documents the analysis workflow and obtained results for the project assignment of the HS26 Systems Genomics course at ETH D-BSSE.
+# Developmental stages of mouse neocortical layer 4: a bulk RNA-seq analysis
 
-<br>
+This repository holds the code and results of group 16's project for the *Systems Genomics* course (HS26, ETH Zürich D-BSSE).
 
-The documentation belongs to group #5.
+## Project
 
-### Repository Structure
+We reanalyze part of the data from Fertuzinhos et al. (2014), *Laminar and temporal expression dynamics of coding and noncoding RNAs in the mouse neocortex*, *Cell Reports* 6(5):938–950. Our assigned task is to compare **developmental stages of neocortical layer 4 (L4)**. The dataset has 12 L4 samples covering six ages (P4, P6, P8, P10, P14 and adult), with one female and one male mouse at each age.
 
-- All code used for preprocessing, data analysis, and visualizations are found in the `codebase` directory under `preprocess`, `analysis`, and `visualize`, respectively.
-- The data we used is saved under `data`. Only the preprocessed `.rds` file is committed, the rest of teh data is gitignored. 
-- The original publication corresponding to the data we analyzed is found at `references` along with other publications.
-- The results of our analysis such as figures and tables (i.e., `.csv` files) are located in `results`, split between preliminary results and the final ones shown in the project presentation.
+We started from the raw sequencing reads, built our own gene-level count matrix and then tested how gene expression in L4 changes with age.
 
-#### Disclaimer
-During our work, we used AI agents and LLMs to help coding, cross referencing the literature, and structuring this repository. The guidelines these tools had to follow were specified in `project/AGENTS.md`. Any prompts used will be provided upon request.
+## Repository structure
 
-<br>
+```
+.
+├── codebase/
+│   ├── preprocess/      # Download reads, build the reference index, align and quantify (SLURM scripts)
+│   ├── analysis/        # Differential expression and gene set enrichment in R
+│   └── visualize/       # Plotting code for the final figures
+├── data/
+│   └── preprocessed/
+│       └── L4_txi_rsem.rds   # tximport object: gene-level counts, TPM and effective lengths (12 samples)
+├── references/
+│   ├── original_paper/       # Fertuzinhos et al. 2014 with supplement, and Supplementary Tables S1–S7
+│   └── utilized_literature/  # Other publications we used
+├── results/
+│   ├── prelim_results/       # Outputs of the initial analysis
+│   └── final_results/        # Figures and tables shown in the final presentation
+├── environment.yml           # Conda environment (`sysgenomics`)
+└── AGENTS.md                 # Instructions given to the AI agents we used
+```
 
-We take full responsibility for the results presented and codebase in this repository. 
+Only the preprocessed `.rds` file is tracked under `data/`. The raw reads and intermediate files are too large for git and can be regenerated with the scripts in `codebase/preprocess/`.
+
+## Workflow
+
+1. **Download reads.** [`download_one.sh`](codebase/preprocess/download_one.sh) fetches the FASTQ files for one SRA run from ENA.
+2. **Build the reference.** [`build_index.sh`](codebase/preprocess/build_index.sh) builds a STAR index and an RSEM reference from the GRCm38 genome with the GENCODE M25 annotation.
+3. **Align and quantify.** [`run_sample.sh`](codebase/preprocess/run_sample.sh) aligns each sample to the transcriptome with STAR and quantifies expression with RSEM. It runs as a SLURM array, one task per sample.
+4. **Import to R.** The RSEM gene results were combined with tximport into [`L4_txi_rsem.rds`](data/preprocessed/L4_txi_rsem.rds).
+5. **Analyze.** [`L4_analysis.R`](codebase/analysis/L4_analysis.R) fits DESeq2 models with the design `~ sex + age`:
+   - PCA on variance-stabilized expression of the 500 most variable genes
+   - a likelihood-ratio test for any effect of age, with sex as the reduced model
+   - a Wald test comparing adult with P4
+   - GO Biological Process gene set enrichment analysis (clusterProfiler) ranked by the adult-vs-P4 Wald statistic
+
+## Environment
+
+The code runs in the `sysgenomics` conda environment:
+
+```bash
+conda env create -f environment.yml
+conda activate sysgenomics
+```
+
+`L4_analysis.R` also needs `pheatmap`, `clusterProfiler`, `org.Mm.eg.db` and `AnnotationDbi`. The script lists the install commands at its top.
+
+The preliminary results in `results/prelim_results/` were produced with R 4.5.1 on macOS. The `sysgenomics` environment has R 4.5.3.
+
+## Disclaimer
+
+We used AI agents and LLMs to help with coding, cross-referencing the literature and structuring this repository. The guidelines these tools had to follow are in [`AGENTS.md`](AGENTS.md). The prompts we used are available on request.
+
+We take full responsibility for the results and code in this repository.
