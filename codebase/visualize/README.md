@@ -17,4 +17,31 @@ Edit `presentation_plots.py` and regenerate its paired notebook with:
 jupytext --to ipynb codebase/visualize/presentation_plots.py
 ```
 
-The GO overview ranks terms by their smallest BH-adjusted p-value in the six age-vs-rest contrasts. On the three following figures, the left panel repeats that ranking and the right panel displays selected mouse-level expression trajectories. The barrel follow-up uses published marker sets listed in `codebase/analysis/presentation_gene_sets.csv`.
+## How the notebook is organized
+
+R exports raw ingredients only: PCA scores and the variance of every component, the sample linkage, the heatmap matrix with its k-means profiles, the Wald and GSEA tables, the VST and log-normalized expression matrices, and the genes of every tested GO term. Python computes everything descriptive from them: gene-set means, bands, trajectory shapes and term rankings.
+
+The setup sections define the palette, the data loading and `save_figure`. Every figure is then made by a function defined in the section where it is used, and every call lists all of the function's parameters with their values. To change a figure, edit its call. The parameters shared by most functions (`fig_size`, font sizes, line widths, colors, `show_markers`, `band`, `background`, `ink`, `dpi`, `formats`, `file_name`) are explained in the notebook's first cell.
+
+Each figure is saved as PNG and as SVG. SVG text stays text, so it can be edited in Figma. Reruns give byte-identical files.
+
+| Section | Function | Files in `results/final_results/figures/` |
+| --- | --- | --- |
+| 1 PCA | `plot_pca`, `plot_scree` | `pca/pca_scatter`, `pca/pca_scree` |
+| 2 Clustering | `plot_dendrogram` | `clustering/sample_dendrogram` |
+| 3 Heatmap | `plot_heatmap` | `clustering/age_heatmap` |
+| 4 Stage contrasts | `plot_volcano` | `contrasts/volcano_p6-p10_vs_p4`, `volcano_p14_vs_p6-p10`, `volcano_adult_vs_p14` |
+| 5 GO overview | `plot_go_matrix` | `go/go_matrix_top20` |
+| 6 GO trajectories | `select_go_trajectories`, `plot_go_trajectories` | `go/trajectories_{down,up,transient}`, `go/go_matrix_{down,up,transient}` |
+| 7 Oligodendrocytes | `plot_upset`, `plot_oligo_trajectories`, `plot_oligo_marker_genes` | `oligodendrocytes/upset_leading_edges`, `oligodendrocytes/marker_trajectories` |
+| 8 Barrel cortex | `plot_barrel_trajectories` | `barrel/barrel_trajectories` |
+
+## Choices worth knowing
+
+- **GO ranking.** Terms are ranked by their smallest BH-adjusted p-value in the six age-vs-rest contrasts. `max_overlap` (default 0.8) drops a term whose genes overlap a higher-ranked term by more than this Jaccard index; `None` turns the filter off.
+- **Trajectory shapes.** Each term's shape is classified from the mean z-scored VST expression of its genes, averaged per age. UP and DOWN need a Spearman correlation with age of at least `min_rho` (0.8) or at most −0.8. TRANSIENT needs a peak at P6–P14 that exceeds both P4 and Adult by at least `min_peak` (0.3). Only terms with adjusted p < 0.05 are candidates, and the `n_trajectories` most significant terms are returned for each shape.
+- **Significance marks.** With `significance_marker=True`, an age is boxed when its age-vs-rest GSEA test has adjusted p < `significance_alpha`, whatever the direction.
+- **Time axis.** Ages are spaced by their true day. Adult (P180) sits after a `//` break, and the P14 → Adult segment is dashed. `equal_spacing=True` spaces the ages evenly instead.
+- **Volcanoes** show every tested gene. The three panels share their axis limits, so they can be compared directly.
+- **Label placement** (volcano and PCA labels) uses a small built-in routine, so no extra package is needed.
+- The marker sets of the barrel follow-up are listed in `codebase/analysis/presentation_gene_sets.csv`. Oligodendrocyte markers are plotted on log-normalized counts; GO and barrel sets on VST expression.

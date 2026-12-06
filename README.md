@@ -49,10 +49,10 @@ Only these preprocessed files are tracked under `data/`. The raw reads and inter
    - sample clustering on sex-adjusted expression of the age-associated genes
    - Wald contrasts between developmental stages (P6–P10 vs P4, P14 vs P6–P10, adult vs P14)
    - GO Biological Process enrichment (fgsea) for each age against the others and for each pair of adjacent ages
-   - expression trajectories of selected GO terms and of literature gene sets listed in [`presentation_gene_sets.csv`](codebase/analysis/presentation_gene_sets.csv)
+   - the expression matrices and GO term memberships needed to plot gene set trajectories, including the literature gene sets listed in [`presentation_gene_sets.csv`](codebase/analysis/presentation_gene_sets.csv)
 
    It writes its tables to `results/final_results/plot_data/`.
-7. **Plot.** [`presentation_plots.py`](codebase/visualize/presentation_plots.py), or its paired notebook, draws the final figures from those tables into `results/final_results/figures/`.
+7. **Plot.** [`presentation_plots.py`](codebase/visualize/presentation_plots.py), or its paired notebook, computes the gene set trajectories and draws the final figures from those tables. It saves them as PNG and SVG into `results/final_results/figures/`.
 
 ## Environment
 
