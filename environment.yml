@@ -1,11 +1,32 @@
+# R packages are not listed here: Bioconda has no Bioconductor 3.21 builds.
+# After creating the environment, install them at pinned versions with
+#   Rscript codebase/setup/install_r_packages.R
 name: sysgenomics
 channels:
   - conda-forge
-  - bioconda
 dependencies:
   - python=3.11
-  - r-base
-  - bioconductor-deseq2
-  - r-ggplot2
-  - bioconductor-variancepartition
+  - r-base=4.5.1
+  - compilers
+  - make
+  - pkg-config
+  - libcurl
+  - openssl
+  - libxml2
+  - zlib
+  - xz
+  - bzip2
+  - icu
+  - glpk
+  - libuv
+  - gmp
+  - expat
+  - fontconfig
+  - freetype
+  - harfbuzz
+  - fribidi
+  - libpng
+  - libjpeg-turbo
+  - libtiff
+  - libwebp
   - gh

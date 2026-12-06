@@ -15,6 +15,7 @@ We started from the raw sequencing reads, built our own gene-level count matrix 
 ├── codebase/
 │   ├── preprocess/      # Download reads, build the reference index, align and quantify (SLURM scripts)
 │   ├── analysis/        # Differential expression and gene set enrichment in R
+│   ├── setup/           # Installs the pinned R packages
 │   └── visualize/       # Plotting code for the final figures
 ├── data/
 │   └── preprocessed/
@@ -45,16 +46,13 @@ Only the preprocessed `.rds` file is tracked under `data/`. The raw reads and in
 
 ## Environment
 
-The code runs in the `sysgenomics` conda environment:
+The code runs in the `sysgenomics` conda environment. The R packages are pinned to the versions used for the preliminary results (R 4.5.1, Bioconductor 3.21). Bioconda has no Bioconductor 3.21 builds, so a script installs them after the environment is created:
 
 ```bash
 conda env create -f environment.yml
 conda activate sysgenomics
+Rscript codebase/setup/install_r_packages.R
 ```
-
-`L4_analysis.R` also needs `pheatmap`, `clusterProfiler`, `org.Mm.eg.db` and `AnnotationDbi`. The script lists the install commands at its top.
-
-The preliminary results in `results/prelim_results/` were produced with R 4.5.1 on macOS. The `sysgenomics` environment has R 4.5.3.
 
 ## Disclaimer
 
