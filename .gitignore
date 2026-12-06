@@ -30,3 +30,6 @@ results/prelim_results/analysis_outputs/variance_partition/
 .Rhistory
 .RData
 .Rproj.user/
+
+# Analysis tables regenerated for the presentation notebook
+results/final_results/plot_data/

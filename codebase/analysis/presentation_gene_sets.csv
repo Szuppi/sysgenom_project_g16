@@ -1,0 +1,34 @@
+panel,term,symbol,ensembl,source
+Oligodendrocyte,Precursor markers,Pdgfra,ENSMUSG00000029231,Curated oligodendrocyte lineage markers
+Oligodendrocyte,Precursor markers,Cspg4,ENSMUSG00000032911,Curated oligodendrocyte lineage markers
+Oligodendrocyte,Precursor markers,Ptprz1,ENSMUSG00000068748,Curated oligodendrocyte lineage markers
+Oligodendrocyte,Differentiation markers,Gpr17,ENSMUSG00000052229,Curated oligodendrocyte lineage markers
+Oligodendrocyte,Differentiation markers,Enpp6,ENSMUSG00000038173,Curated oligodendrocyte lineage markers
+Oligodendrocyte,Differentiation markers,Bcas1,ENSMUSG00000013523,Curated oligodendrocyte lineage markers
+Oligodendrocyte,Myelin markers,Mbp,ENSMUSG00000041607,Curated oligodendrocyte lineage markers
+Oligodendrocyte,Myelin markers,Mog,ENSMUSG00000076439,Curated oligodendrocyte lineage markers
+Oligodendrocyte,Myelin markers,Mag,ENSMUSG00000036634,Curated oligodendrocyte lineage markers
+Oligodendrocyte,Myelin markers,Mobp,ENSMUSG00000032517,Curated oligodendrocyte lineage markers
+Barrel,Experience-dependent activity,Fos,ENSMUSG00000021250,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Fosb,ENSMUSG00000003545,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Fosl2,ENSMUSG00000029135,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Junb,ENSMUSG00000052837,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Jun,ENSMUSG00000052684,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Jund,ENSMUSG00000071076,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Egr1,ENSMUSG00000038418,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Egr2,ENSMUSG00000037868,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Egr3,ENSMUSG00000033730,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Egr4,ENSMUSG00000071341,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Nr4a1,ENSMUSG00000023034,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Arc,ENSMUSG00000022602,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Nptx2,ENSMUSG00000059991,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Experience-dependent activity,Dusp1,ENSMUSG00000024190,"Fertuzinhos et al. (2014), Fig. 7A and Table S7"
+Barrel,Barrel-hollow markers,Btbd3,ENSMUSG00000062098,"Young et al. (2023), Fig. 2A and Fig. S1"
+Barrel,Barrel-hollow markers,Astn2,ENSMUSG00000028373,"Young et al. (2023), Fig. 2A and Fig. S1"
+Barrel,Barrel-hollow markers,Gpr158,ENSMUSG00000045967,"Young et al. (2023), Fig. 2A and Fig. S1"
+Barrel,Barrel-hollow markers,Ier5,ENSMUSG00000056708,"Young et al. (2023), Fig. 2A and Fig. S1"
+Barrel,Barrel-hollow markers,Dapk2,ENSMUSG00000032380,"Young et al. (2023), Fig. 2A and Fig. S1"
+Barrel,L4 dendrite candidates,Fat3,ENSMUSG00000074505,"Fertuzinhos et al. (2014), Fig. 7C"
+Barrel,L4 dendrite candidates,Lhfp,ENSMUSG00000048332,"Fertuzinhos et al. (2014), Fig. 7C"
+Barrel,L4 dendrite candidates,Ptgfrn,ENSMUSG00000027864,"Fertuzinhos et al. (2014), Fig. 7C"
+Barrel,L4 dendrite candidates,Tgfbr1,ENSMUSG00000007613,"Fertuzinhos et al. (2014), Fig. 7C"
