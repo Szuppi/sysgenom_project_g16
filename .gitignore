@@ -7,11 +7,16 @@ pres/
 # Course material
 paper_task_distributions.csv
 
-# Data: only the preprocessed tximport object is tracked
+# Data: only the preprocessed inputs of the analysis are tracked
 data/*
 !data/preprocessed/
 data/preprocessed/*
 !data/preprocessed/L4_txi_rsem.rds
+!data/preprocessed/L4_sample_metadata.csv
+!data/preprocessed/L4_gene_annotation.csv
+
+# Reruns of the preliminary analysis
+results/prelim_results/reproduced/
 
 # Personal annotated copy of the paper
 references/original_paper/Fertuzinhos2014_with_supp_annot.pdf

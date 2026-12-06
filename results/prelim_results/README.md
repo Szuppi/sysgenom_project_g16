@@ -1,6 +1,6 @@
 # Preliminary results
 
-These are the outputs of the initial analysis, produced by [`codebase/analysis/L4_analysis.R`](../../codebase/analysis/L4_analysis.R) from [`data/preprocessed/L4_txi_rsem.rds`](../../data/preprocessed/L4_txi_rsem.rds). The run used R 4.5.1 on macOS.
+These are the outputs of the initial analysis, produced by [`codebase/analysis/L4_analysis.R`](../../codebase/analysis/L4_analysis.R) from [`data/preprocessed/L4_txi_rsem.rds`](../../data/preprocessed/L4_txi_rsem.rds). Rerunning the script in the pinned `sysgenomics` environment reproduces them: the same significant genes and GO terms, with numerical differences only in the last digits. The rerun writes to the gitignored `reproduced/` folder.
 
 All tests use the DESeq2 design `~ sex + age`. Before testing, we kept the genes with at least 10 counts in at least two samples, which left **16,893 genes**. The significance cutoff is a Benjamini–Hochberg FDR below 0.05.
 

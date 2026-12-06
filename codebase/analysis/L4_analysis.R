@@ -1,17 +1,14 @@
 # Mouse neocortex L4 RNA-seq analysis
-# Run from the directory containing the handover files.
-# In RStudio: source("L4_analysis.R")
+# Run from the repo root: Rscript codebase/analysis/L4_analysis.R
 # Optional: set run_gsea or run_heatmap to FALSE to skip those sections.
 
-input_dir <- "."
-output_dir <- "L4_results"
+input_dir <- "data/preprocessed"
+output_dir <- "results/prelim_results/reproduced"
 run_gsea <- TRUE
 run_heatmap <- TRUE
 fdr <- 0.05
 
-# Install packages once, if needed:
-# install.packages(c("BiocManager", "ggplot2", "pheatmap"))
-# BiocManager::install(c("DESeq2", "clusterProfiler", "org.Mm.eg.db"))
+# Packages: install them once with codebase/setup/install_r_packages.R
 
 packages <- c("DESeq2", "ggplot2",
               if (run_heatmap) "pheatmap",

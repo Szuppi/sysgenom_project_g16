@@ -19,7 +19,9 @@ We started from the raw sequencing reads, built our own gene-level count matrix 
 │   └── visualize/       # Plotting code for the final figures
 ├── data/
 │   └── preprocessed/
-│       └── L4_txi_rsem.rds   # tximport object: gene-level counts, TPM and effective lengths (12 samples)
+│       ├── L4_txi_rsem.rds          # tximport object: gene-level counts, TPM and effective lengths (12 samples)
+│       ├── L4_sample_metadata.csv   # SRA run, age, sex and mouse ID of each sample
+│       └── L4_gene_annotation.csv   # Gene IDs and symbols from GENCODE M25
 ├── references/
 │   ├── original_paper/       # Fertuzinhos et al. 2014 with supplement, and Supplementary Tables S1–S7
 │   └── utilized_literature/  # Other publications we used
@@ -30,15 +32,15 @@ We started from the raw sequencing reads, built our own gene-level count matrix 
 └── AGENTS.md                 # Instructions given to the AI agents we used
 ```
 
-Only the preprocessed `.rds` file is tracked under `data/`. The raw reads and intermediate files are too large for git and can be regenerated with the scripts in `codebase/preprocess/`.
+Only these preprocessed files are tracked under `data/`. The raw reads and intermediate files are too large for git and can be regenerated with the scripts in `codebase/preprocess/`.
 
 ## Workflow
 
 1. **Download reads.** [`download_one.sh`](codebase/preprocess/download_one.sh) fetches the FASTQ files for one SRA run from ENA.
 2. **Build the reference.** [`build_index.sh`](codebase/preprocess/build_index.sh) builds a STAR index and an RSEM reference from the GRCm38 genome with the GENCODE M25 annotation.
 3. **Align and quantify.** [`run_sample.sh`](codebase/preprocess/run_sample.sh) aligns each sample to the transcriptome with STAR and quantifies expression with RSEM. It runs as a SLURM array, one task per sample.
-4. **Import to R.** The RSEM gene results were combined with tximport into [`L4_txi_rsem.rds`](data/preprocessed/L4_txi_rsem.rds).
-5. **Analyze.** [`L4_analysis.R`](codebase/analysis/L4_analysis.R) fits DESeq2 models with the design `~ sex + age`:
+4. **Import to R.** The RSEM gene results were combined with tximport into [`L4_txi_rsem.rds`](data/preprocessed/L4_txi_rsem.rds). [`build_gene_annotation.sh`](codebase/preprocess/build_gene_annotation.sh) extracts the matching gene symbols from GENCODE M25.
+5. **Analyze.** [`L4_analysis.R`](codebase/analysis/L4_analysis.R), run from the repo root, fits DESeq2 models with the design `~ sex + age`:
    - PCA on variance-stabilized expression of the 500 most variable genes
    - a likelihood-ratio test for any effect of age, with sex as the reduced model
    - a Wald test comparing adult with P4
