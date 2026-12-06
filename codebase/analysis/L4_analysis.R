@@ -1,6 +1,7 @@
 # Mouse neocortex L4 RNA-seq analysis
 # Run from the repo root: Rscript codebase/analysis/L4_analysis.R
-# Plotting inputs are read by codebase/visualize/presentation_plots.py.
+# Plotting inputs are read by codebase/visualize/presentation_plots.py, which
+# also computes the descriptive gene-set scores from the exported matrices.
 
 input_dir <- "data/preprocessed"
 output_dir <- "results/final_results/plot_data"
@@ -90,7 +91,12 @@ vsd <- varianceStabilizingTransformation(dds, blind = FALSE)
 pca <- plotPCA(vsd, intgroup = c("age", "sex"), returnData = TRUE)
 pct <- round(100 * attr(pca, "percentVar"), 1)
 write.csv(pca, file.path(output_dir, "pca_scores.csv"), row.names = FALSE)
-write.csv(data.frame(component = c("PC1", "PC2"), percent = pct),
+# Variance explained by every component of the same 500-gene PCA.
+top_variable <- head(order(MatrixGenerics::rowVars(assay(vsd)), decreasing = TRUE), 500)
+pca_all <- prcomp(t(assay(vsd)[top_variable, ]))
+stopifnot(isTRUE(all.equal(pca_all$sdev[1:2]^2 / sum(pca_all$sdev^2), attr(pca, "percentVar"))))
+write.csv(data.frame(component = paste0("PC", seq_along(pca_all$sdev)),
+                     percent = 100 * pca_all$sdev^2 / sum(pca_all$sdev^2)),
           file.path(output_dir, "pca_variance.csv"), row.names = FALSE)
 
 # 3-4a. Overall age effect, controlling for sex.
@@ -148,6 +154,24 @@ profile_order <- order(profiles$centers[, "Adult"] - profiles$centers[, "P4"])
 row_order <- order(match(profiles$cluster, profile_order))
 heatmap <- t(scale(t(age_expression)))[row_order, ]
 write.csv(heatmap, file.path(output_dir, "age_heatmap.csv"))
+# Profile group of each heatmap row (1 = largest decrease from P4 to Adult)
+# and the standardized age means of the three group centroids.
+write.csv(data.frame(gene_id = rownames(heatmap),
+                     profile = match(profiles$cluster, profile_order)[row_order]),
+          file.path(output_dir, "age_heatmap_profiles.csv"), row.names = FALSE)
+write.csv(data.frame(profile = seq_along(profile_order), profiles$centers[profile_order, ]),
+          file.path(output_dir, "age_heatmap_centroids.csv"), row.names = FALSE)
+
+# Expression matrices for the descriptive gene-set plots, with stable
+# Ensembl IDs. VST keeps the sex variation; the oligodendrocyte markers use
+# log2 normalized counts, as in the original marker panel.
+expression_stable <- expression
+rownames(expression_stable) <- stable_id(rownames(expression_stable))
+stopifnot(!anyDuplicated(rownames(expression_stable)))
+log_counts <- log2(counts(wald_fit, normalized = TRUE) + 1)
+rownames(log_counts) <- stable_id(rownames(log_counts))
+write.csv(expression_stable, file.path(output_dir, "vst_expression.csv"))
+write.csv(log_counts, file.path(output_dir, "log_normalized_counts.csv"))
 
 # 3-6. Use the single six-level Wald fit for all stage contrasts.
 age_coefficients <- matrix(0, length(ages), length(resultsNames(wald_fit)),
@@ -233,43 +257,14 @@ if (run_gsea) {
   go_table <- do.call(rbind, go_results)
   write.csv(go_table, file.path(output_dir, "GO_BP_GSEA_across_ages.csv"), row.names = FALSE)
 
-  # Rank once using the six age-vs-rest contrasts. The adjacent panel reuses
-  # these rows. Resolve exact significance ties by |NES| and then GO ID.
-  top <- subset(go_table, contrast %in% age_labels & is.finite(p.adjust) & p.adjust < fdr)
-  top <- top[order(top$p.adjust, top$pvalue, -abs(top$NES), top$ID), ]
-  top <- head(top[!duplicated(top$ID), ], 20)
-  write.csv(top[, c("ID", "Description", "contrast", "NES", "p.adjust")],
-            file.path(output_dir, "GO_BP_top20.csv"), row.names = FALSE)
-
-  # Expression profiles are a descriptive display. Use one score per
-  # mouse, averaging the across-mouse gene z-scores for all matched genes.
-  rownames(expression) <- stable_id(rownames(expression))
-  stopifnot(!anyDuplicated(rownames(expression)))
-  score_set <- function(genes, term, panel, values = expression) {
-    members <- intersect(unique(genes), rownames(values))
-    if (!length(members)) stop("No matched expression genes for ", term)
-    gene_expression <- values[members, , drop = FALSE]
-    varies <- apply(gene_expression, 1, sd) > 0
-    z_scores <- t(scale(t(gene_expression[varies, , drop = FALSE])))
-    data.frame(panel = panel, term = term, genes = nrow(z_scores),
-               sample = colnames(values), score = colMeans(z_scores))
-  }
-  go_scores <- lapply(top$ID, function(term) {
-    score_set(intersect(go_genes[[term]], valid_keys), term, "GO")
+  # GO term membership of the expressed genes, for the gene-set trajectories.
+  tested_terms <- sort(unique(go_table$ID))
+  term_members <- lapply(tested_terms, function(term) {
+    intersect(go_genes[[term]], rownames(expression_stable))
   })
-  markers <- read.csv("codebase/analysis/presentation_gene_sets.csv")
-  marker_sets <- unique(markers[, c("panel", "term")])
-  # Retain the normalization of the original oligodendrocyte marker panel.
-  log_counts <- log2(counts(wald_fit, normalized = TRUE) + 1)
-  rownames(log_counts) <- stable_id(rownames(log_counts))
-  marker_scores <- lapply(seq_len(nrow(marker_sets)), function(i) {
-    entry <- marker_sets[i, ]
-    selected <- subset(markers, panel == entry$panel & term == entry$term)
-    values <- if (entry$panel == "Oligodendrocyte") log_counts else expression
-    score_set(selected$ensembl, entry$term, entry$panel, values)
-  })
-  scores <- do.call(rbind, c(go_scores, marker_scores))
-  write.csv(scores, file.path(output_dir, "expression_trajectories.csv"), row.names = FALSE)
+  write.csv(data.frame(ID = rep(tested_terms, lengths(term_members)),
+                       gene = unlist(term_members)),
+            file.path(output_dir, "GO_BP_members.csv"), row.names = FALSE)
 }
 
 capture.output(sessionInfo(), file = file.path(output_dir, "sessionInfo.txt"))
