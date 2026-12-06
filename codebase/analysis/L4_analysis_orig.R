@@ -1,5 +1,5 @@
 # Mouse neocortex L4 RNA-seq analysis
-# Run from the repo root: Rscript codebase/analysis/L4_analysis.R
+# Run from the repo root: Rscript codebase/analysis/L4_analysis_orig.R
 # Optional: set run_gsea or run_heatmap to FALSE to skip those sections.
 
 input_dir <- "data/preprocessed"

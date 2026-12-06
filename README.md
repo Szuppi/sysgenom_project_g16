@@ -40,15 +40,23 @@ Only these preprocessed files are tracked under `data/`. The raw reads and inter
 2. **Build the reference.** [`build_index.sh`](codebase/preprocess/build_index.sh) builds a STAR index and an RSEM reference from the GRCm38 genome with the GENCODE M25 annotation.
 3. **Align and quantify.** [`run_sample.sh`](codebase/preprocess/run_sample.sh) aligns each sample to the transcriptome with STAR and quantifies expression with RSEM. It runs as a SLURM array, one task per sample.
 4. **Import to R.** The RSEM gene results were combined with tximport into [`L4_txi_rsem.rds`](data/preprocessed/L4_txi_rsem.rds). [`build_gene_annotation.sh`](codebase/preprocess/build_gene_annotation.sh) extracts the matching gene symbols from GENCODE M25.
-5. **Analyze.** [`L4_analysis.R`](codebase/analysis/L4_analysis.R), run from the repo root, fits DESeq2 models with the design `~ sex + age`:
+5. **Preliminary analysis.** [`L4_analysis_orig.R`](codebase/analysis/L4_analysis_orig.R), run from the repo root, fits DESeq2 models with the design `~ sex + age`:
    - PCA on variance-stabilized expression of the 500 most variable genes
    - a likelihood-ratio test for any effect of age, with sex as the reduced model
    - a Wald test comparing adult with P4
    - GO Biological Process gene set enrichment analysis (clusterProfiler) ranked by the adult-vs-P4 Wald statistic
+6. **Final analysis.** [`L4_analysis.R`](codebase/analysis/L4_analysis.R) fits the same models and adds:
+   - sample clustering on sex-adjusted expression of the age-associated genes
+   - Wald contrasts between developmental stages (P6–P10 vs P4, P14 vs P6–P10, adult vs P14)
+   - GO Biological Process enrichment (fgsea) for each age against the others and for each pair of adjacent ages
+   - expression trajectories of selected GO terms and of literature gene sets listed in [`presentation_gene_sets.csv`](codebase/analysis/presentation_gene_sets.csv)
+
+   It writes its tables to `results/final_results/plot_data/`.
+7. **Plot.** [`presentation_plots.py`](codebase/visualize/presentation_plots.py), or its paired notebook, draws the final figures from those tables into `results/final_results/figures/`.
 
 ## Environment
 
-The code runs in the `sysgenomics` conda environment. The R packages are pinned to the versions used for the preliminary results (R 4.5.1, Bioconductor 3.21). Bioconda has no Bioconductor 3.21 builds, so a script installs them after the environment is created:
+The code runs in the `sysgenomics` conda environment, which also pins the Python plotting packages. The R packages are pinned to the versions used for the preliminary results (R 4.5.1, Bioconductor 3.21). Bioconda has no Bioconductor 3.21 builds, so a script installs them after the environment is created:
 
 ```bash
 conda env create -f environment.yml
