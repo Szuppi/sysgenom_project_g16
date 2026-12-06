@@ -35,6 +35,18 @@ root = next(path for path in [Path.cwd(), *Path.cwd().parents]
 data = root / "results/final_results/plot_data"
 figures = root / "results/final_results/figures"
 figures.mkdir(parents=True, exist_ok=True)
+tables = [
+    "sample_metadata_used.csv", "pca_scores.csv", "pca_variance.csv", "sample_linkage.csv",
+    "sample_clusters.csv", "age_heatmap.csv", "wald_stage_contrasts.csv",
+    "GO_BP_GSEA_across_ages.csv", "GO_BP_top20.csv", "expression_trajectories.csv",
+    "oligo_leading_edge_intersections.csv",
+]
+missing_tables = [name for name in tables if not (data / name).is_file()]
+if missing_tables:
+    raise FileNotFoundError(
+        f"Missing tables in {data}: {', '.join(missing_tables)}. Run "
+        "`Rscript codebase/analysis/L4_analysis.R` from the repository root first."
+    )
 
 ages = ["P4", "P6", "P8", "P10", "P14", "Adult"]
 positions = np.array([4, 6, 8, 10, 14, 18])
@@ -316,7 +328,7 @@ for number, pattern, examples in trajectory_slides:
         group = scores[(scores.panel == "GO") & (scores.term == term)]
         trajectory(right, group, color)
         trajectory_axes(right)
-        right.set_title(top.at[term, "Description"], fontsize=10, loc="left", weight="semibold")
+        right.set_title(top.at[term, "Description"], fontsize=10, loc="left", weight="bold")
     fig.text(.67, .106, "● Female    ▲ Male    ·    Dashed to Adult (P180)", fontsize=8.7, color=muted)
     process_source = {
         "Down": "",
