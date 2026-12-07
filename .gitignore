@@ -26,6 +26,7 @@ codebase/analysis/variance_partition.R
 results/prelim_results/analysis_outputs/variance_partition/
 
 # OS / editor clutter
+__pycache__/
 .DS_Store
 .Rhistory
 .RData

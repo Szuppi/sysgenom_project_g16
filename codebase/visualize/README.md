@@ -23,7 +23,7 @@ jupytext --sync codebase/visualize/presentation_plots.py
 
 R exports raw ingredients only: PCA scores and the variance of every component, the sample linkage, the heatmap matrix with its k-means profiles, the Wald and GSEA tables, the VST and log-normalized expression matrices, and the genes of every tested GO term. Python computes everything descriptive from them: gene-set means, bands, trajectory shapes and term rankings.
 
-The setup sections define the palette, the data loading and `save_figure`. Every figure is then made by a function defined in the section where it is used, and every call lists all of the function's parameters with their values. To change a figure, edit its call. The parameters shared by most functions (`fig_size`, font sizes, line widths, colors, `show_markers`, `band`, `background`, `ink`, `dpi`, `formats`, `file_name`) are explained in the notebook's first cell.
+The palette, the age and sex constants, `save_figure`, the label helpers and the tables shared with the concept figures (samples, PCA, sample tree, age heatmap) are defined in [`plot_setup.py`](plot_setup.py), which both notebooks import. The setup sections of `presentation_plots` load the remaining tables. Every figure is then made by a function defined in the section where it is used, and every call lists all of the function's parameters with their values. To change a figure, edit its call. The parameters shared by most functions (`fig_size`, font sizes, line widths, colors, `show_markers`, `band`, `background`, `ink`, `dpi`, `formats`, `file_name`) are explained in the notebook's first cell.
 
 Each figure is saved as PNG and as SVG. SVG text stays text, so it can be edited in Figma. Reruns give byte-identical files.
 
