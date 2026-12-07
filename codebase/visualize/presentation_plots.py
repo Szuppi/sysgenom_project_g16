@@ -803,28 +803,57 @@ def top_go_terms(n_rows, max_overlap, significance_alpha):
     return kept
 
 
+SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def p_tick_label(log_p):
+    """Write a −log10 p position as a p-value: 1 or 10⁻ⁿ."""
+    log_p = abs(log_p)
+    return "1" if log_p == 0 else "10" + f"{-round(log_p)}".translate(SUPERSCRIPT)
+
+
 def plot_go_matrix(n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.05,
-                   show_nes=True, show_padj=True, outline_significant=True,
-                   outline_width=0.9, cell_gap=0.06, nes_limit=None, cmap=None,
-                   age_colors=None, color_headers=True, label_wrap=46, show_go_ids=False,
-                   show_colorbar=True, fig_size=(7.4, 9.0),
+                   color_by="padj", show_nes=True, show_padj=False, outline_significant=True,
+                   outline_color=None, outline_width=1.1, cell_gap=0.06, nes_limit=None,
+                   padj_limit=None, cmap=None, age_colors=None, color_headers=True,
+                   label_wrap=46, show_go_ids=False, show_colorbar=True, colorbar_shrink=0.5,
+                   show_cutoff_on_colorbar=True, show_direction_labels=True,
+                   fig_size=(7.4, 9.0),
                    title="GO Biological Processes: each age vs the other five",
                    title_size=14, label_size=9, tick_size=10.5, annot_size=7.5,
                    legend_size=9, background="white", ink="dark", dpi=300,
                    formats=("png", "svg"), file_name="go/go_matrix_top20"):
-    """NES (top) and adjusted p (bottom) per age-vs-rest contrast.
+    """Age-vs-rest GSEA results, one row per GO term and one column per age.
+
+    Both color modes use the blue–rust scale: rust = higher at that age, blue =
+    lower. `color_by="padj"` sets the color strength by the BH-adjusted p
+    (−log10 adj. p, signed by the NES direction; `padj_limit` is the p at the end
+    of the scale, smaller values saturate). `color_by="nes"` sets it by the NES
+    (`nes_limit` sets the range). `show_nes` and `show_padj` choose the numbers
+    printed in the cells. `colorbar_shrink` is the bar's length as a fraction of
+    the matrix width. Significant cells get an outline in `outline_color`
+    (`None` = the palette's significance red).
 
     With `terms=None` the `n_rows` best-ranked terms are shown; otherwise the
     given terms, in that order (first `n_rows`).
     """
+    if color_by not in {"padj", "nes"}:
+        raise ValueError("color_by must be 'padj' or 'nes'")
     th = theme(background, ink)
     ages = dict(zip(AGES, age_colors or th["ages"]))
     cmap = cmap or th["cmap"]
+    outline_color = outline_color or th["significance"]
     ids = list(terms)[:n_rows] if terms is not None else top_go_terms(
         n_rows, max_overlap, significance_alpha)
     nes = GO_NES.loc[ids, AGES]
     padj = GO_PADJ.loc[ids, AGES]
-    limit = nes_limit or np.ceil(np.nanmax(np.abs(nes.to_numpy())) * 2) / 2
+    if color_by == "nes":
+        color_values = nes
+        limit = nes_limit or np.ceil(np.nanmax(np.abs(nes.to_numpy())) * 2) / 2
+    else:
+        color_values = np.sign(nes) * -np.log10(padj.clip(lower=1e-300))
+        limit = (-np.log10(padj_limit) if padj_limit
+                 else max(np.ceil(np.nanmax(np.abs(color_values.to_numpy()))), 2.0))
     norm = TwoSlopeNorm(vmin=-limit, vcenter=0, vmax=limit)
     with plt.rc_context(th["rc"]):
         fig, ax = plt.subplots(figsize=fig_size, layout="constrained")
@@ -833,10 +862,10 @@ def plot_go_matrix(n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.
                 value, q = nes.at[term, age], padj.at[term, age]
                 if np.isnan(value):
                     continue
-                face = cmap(norm(value))
-                ax.add_patch(Rectangle((col - .5 + cell_gap / 2, row - .5 + cell_gap / 2),
-                                       1 - cell_gap, 1 - cell_gap, facecolor=face,
-                                       edgecolor="none"))
+                face = cmap(norm(np.clip(color_values.at[term, age], -limit, limit)))
+                corner = (col - .5 + cell_gap / 2, row - .5 + cell_gap / 2)
+                ax.add_patch(Rectangle(corner, 1 - cell_gap, 1 - cell_gap, facecolor=face,
+                                       edgecolor="none", zorder=1))
                 light_cell = np.dot(to_rgb(face), [.299, .587, .114]) > .55
                 text_color = "#1d1d1f" if light_cell else "#ffffff"
                 significant = q < significance_alpha
@@ -848,12 +877,13 @@ def plot_go_matrix(n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.
                 offsets = [0] if len(lines) == 1 else [-.17, .2]
                 for (text, size, weight), dy in zip(lines, offsets):
                     ax.text(col, row + dy, text, ha="center", va="center", fontsize=size,
-                            color=text_color, weight=weight)
+                            color=text_color, weight=weight, zorder=2)
                 if outline_significant and significant:
-                    inset = cell_gap / 2 + .03
-                    ax.add_patch(Rectangle((col - .5 + inset, row - .5 + inset),
-                                           1 - 2 * inset, 1 - 2 * inset, fill=False,
-                                           edgecolor=text_color, lw=outline_width, alpha=.7))
+                    # On the cell edge, so the line sits half in the white gap and
+                    # looks the same on light and dark cells.
+                    ax.add_patch(Rectangle(corner, 1 - cell_gap, 1 - cell_gap, fill=False,
+                                           edgecolor=outline_color, lw=outline_width,
+                                           joinstyle="miter", zorder=3))
         ax.set_xlim(-.5, len(AGES) - .5)
         ax.set_ylim(len(ids) - .5, -.5)
         ax.xaxis.tick_top()
@@ -867,11 +897,43 @@ def plot_go_matrix(n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.
         for spine in ax.spines.values():
             spine.set_visible(False)
         if show_colorbar:
+            values = color_values.to_numpy()
+            above, below = np.nanmax(values) > limit, np.nanmin(values) < -limit
+            extend = {(True, True): "both", (True, False): "max",
+                      (False, True): "min"}.get((above, below), "neither")
+            if color_by == "nes":
+                ticks, label = [-limit, 0, limit], "NES"
+            else:
+                step = next(s for s in (1, 2, 5, 10, 20, 50, 100) if limit / s <= 2)
+                half = list(np.arange(step, limit + 1e-9, step))
+                ticks = [-t for t in reversed(half)] + [0] + half
+                label = "BH-adjusted p, signed by NES (age vs rest)"
             colorbar = fig.colorbar(mpl.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax,
-                                    location="bottom", shrink=.45, aspect=24, pad=.02,
-                                    ticks=[-limit, 0, limit])
-            colorbar.set_label("NES · cells: NES above BH-adjusted p"
-                               + (" · outline: adj. p < 0.05" if outline_significant else ""),
+                                    location="bottom", shrink=colorbar_shrink, aspect=24,
+                                    pad=.02, ticks=ticks, extend=extend)
+            if color_by == "padj":
+                colorbar.ax.set_xticklabels([p_tick_label(t) for t in ticks])
+                cutoff = -np.log10(significance_alpha)
+                if show_cutoff_on_colorbar and cutoff < limit:
+                    for x in (-cutoff, cutoff):
+                        colorbar.ax.axvline(x, color=th["fg"], lw=1.0)
+            if show_direction_labels:
+                # Start beyond the extend arrows, which are 5% of the bar long.
+                left = .07 if extend in {"min", "both"} else .02
+                right = .07 if extend in {"max", "both"} else .02
+                for x, ha, text in [(-left, "right", "lower at this age"),
+                                    (1 + right, "left", "higher at this age")]:
+                    colorbar.ax.text(x, .5, text, transform=colorbar.ax.transAxes, ha=ha,
+                                     va="center", fontsize=legend_size * .9,
+                                     color=th["muted"])
+            numbers = [name for name, shown in [("NES", show_nes), ("adj. p", show_padj)]
+                       if shown]
+            details = []
+            if numbers:
+                details.append("cells: " + " above ".join(numbers))
+            if outline_significant:
+                details.append(f"outline: adj. p < {significance_alpha:g}")
+            colorbar.set_label("\n".join([label, " · ".join(details)] if details else [label]),
                                fontsize=legend_size)
             colorbar.ax.tick_params(labelsize=legend_size, length=0)
             colorbar.outline.set_visible(False)
@@ -881,15 +943,20 @@ def plot_go_matrix(n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.
     return ids
 
 
-# One NES color scale for the overview and the per-shape matrices.
+# One color scale for the overview and the per-shape matrices. NES: the largest
+# |NES| among significant terms. Adjusted p: cells below 1e-10 get the deepest
+# color, so the few extreme values (down to ~1e-28) do not wash out the rest.
 GO_NES_LIMIT = float(np.ceil(GO_NES.loc[go_best.loc[go_best["padj"] < .05, "ID"]]
                              .abs().max().max() * 2) / 2)
+GO_PADJ_LIMIT = 1e-10
 
 overview_terms = plot_go_matrix(
-    n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.05, show_nes=True,
-    show_padj=True, outline_significant=True, outline_width=0.9, cell_gap=0.06,
-    nes_limit=GO_NES_LIMIT, cmap=None, age_colors=None, color_headers=True, label_wrap=46,
-    show_go_ids=False, show_colorbar=True, fig_size=(7.4, 9.0),
+    n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.05, color_by="padj",
+    show_nes=True, show_padj=False, outline_significant=True, outline_color=None,
+    outline_width=1.1, cell_gap=0.06, nes_limit=GO_NES_LIMIT, padj_limit=GO_PADJ_LIMIT,
+    cmap=None, age_colors=None, color_headers=True, label_wrap=46, show_go_ids=False,
+    show_colorbar=True, colorbar_shrink=0.5, show_cutoff_on_colorbar=True,
+    show_direction_labels=True, fig_size=(9, 6.0),
     title="GO Biological Processes: each age vs the other five", title_size=14,
     label_size=9, tick_size=10.5, annot_size=7.5, legend_size=9, background="white",
     ink="dark", dpi=300, formats=("png", "svg"), file_name="go/go_matrix_top20")
@@ -1296,9 +1363,11 @@ for shape, table in trajectory_terms.items():
         continue
     plot_go_matrix(
         n_rows=len(table), terms=table["ID"].tolist(), max_overlap=None,
-        significance_alpha=0.05, show_nes=True, show_padj=True, outline_significant=True,
-        outline_width=0.9, cell_gap=0.06, nes_limit=GO_NES_LIMIT, cmap=None, age_colors=None,
+        significance_alpha=0.05, color_by="padj", show_nes=True, show_padj=False,
+        outline_significant=True, outline_color=None, outline_width=1.1, cell_gap=0.06,
+        nes_limit=GO_NES_LIMIT, padj_limit=GO_PADJ_LIMIT, cmap=None, age_colors=None,
         color_headers=True, label_wrap=46, show_go_ids=False, show_colorbar=True,
+        colorbar_shrink=0.5, show_cutoff_on_colorbar=True, show_direction_labels=True,
         fig_size=(7.4, 1.0 + 0.55 * len(table)),
         title=f"{SHAPE_NAMES[shape]} GO trajectories: enrichment", title_size=13,
         label_size=9, tick_size=10.5, annot_size=7.5, legend_size=9, background="white",
