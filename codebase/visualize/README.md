@@ -38,6 +38,21 @@ Each figure is saved as PNG and as SVG. SVG text stays text, so it can be edited
 | 7 Oligodendrocytes | `plot_upset`, `plot_oligo_trajectories`, `plot_oligo_marker_genes` | `oligodendrocytes/upset_leading_edges`, `oligodendrocytes/marker_trajectories` |
 | 8 Barrel cortex | `plot_barrel_trajectories` | `barrel/barrel_trajectories` |
 
+## Concept figures
+
+[`concept_visuals.py`](concept_visuals.py) (paired with `concept_visuals.ipynb`, same `jupytext --sync` rule) draws the figures that introduce the two questions of the talk. It follows the same conventions and saves to `results/final_results/figures/concept/`.
+
+| Function | Files | What it shows |
+| --- | --- | --- |
+| `plot_concept_pca(structured_points(...))` | `concept/pca_structured` | The real PC1/PC2 scores rescaled to −1…1 per axis, with Gaussian `jitter`: one clear direction |
+| `plot_concept_pca(unstructured_points(...))` | `concept/pca_unstructured` | Synthetic points spread over a jittered 4 × 3 grid with ages dealt at random: no main axis, and the age path zig-zags |
+| `plot_concept_heatmap(row_order="shuffled", blur=25)` | `concept/heatmap_blurred` | The real heatmap z-scores with the genes in random order and smoothed along the genes |
+| `plot_concept_heatmap(row_order="profile", blur=0)` | `concept/heatmap_sharp` | The real heatmap, genes in k-means profile order |
+
+- The PCA points are synthetic, so the axes carry no numbers. `variance=(a, b)` writes made-up percentages into the axis titles.
+- `unstructured_points` redraws layouts (seeded) until the two mice of an age are `pair_distance` apart, the age centroids have no trend along either axis (`max_age_trend`), no direction holds more than `max_main_axis` of the variance, and the centroid path crosses itself at least `min_crossings` times.
+- Smoothing genes in random order averages the colours away, so `keep_intensity=True` (default) rescales the smoothed values to the spread of the unsmoothed matrix. The blurred heatmap's colours are then no longer the genes' z-scores. `contrast` multiplies the values afterwards (1 = unchanged).
+
 ## Choices worth knowing
 
 - **GO ranking.** Terms are ranked by their smallest BH-adjusted p-value in the six age-vs-rest contrasts. `max_overlap` (default 0.8) drops a term whose genes overlap a higher-ranked term by more than this Jaccard index; `None` turns the filter off.
