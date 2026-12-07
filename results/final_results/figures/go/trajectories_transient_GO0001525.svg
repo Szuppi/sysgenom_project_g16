@@ -1911,13 +1911,26 @@ L 1.944444 -3.5
 L 52.82 65.687539 
 " style="fill: none; stroke: #1d1d1f; stroke-width: 0.9; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
+   <g id="line2d_23">
+    <path d="M 58.827273 127.72811 
+L 75.990909 115.374978 
+L 93.154545 108.105197 
+L 110.318182 102.852352 
+L 144.645455 106.482948 
+" clip-path="url(#p8ba6c0eb39)" style="fill: none; stroke: #bda7d2; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_24">
+    <path d="M 144.645455 106.482948 
+L 178.972727 111.663426 
+" clip-path="url(#p8ba6c0eb39)" style="fill: none; stroke-dasharray: 4,2.88; stroke-dashoffset: 0; stroke: #bda7d2; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
    <g id="text_15">
     <text style="font-size: 8.925px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #5f6368" x="52.82" y="58.543447" transform="rotate(-0 52.82 58.543447)">183 of 477 genes · leading edge at P10</text>
    </g>
    <g id="text_16">
     <text style="font-weight: 700; font-size: 10.5px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="52.82" y="45.977539" transform="rotate(-0 52.82 45.977539)">angiogenesis (GO:0001525)</text>
    </g>
-   <g id="line2d_23">
+   <g id="line2d_25">
     <path d="M 58.827273 140.354374 
 L 75.990909 115.462579 
 L 93.154545 99.646275 
@@ -1925,7 +1938,7 @@ L 110.318182 82.596796
 L 144.645455 103.316309 
 " clip-path="url(#p8ba6c0eb39)" style="fill: none; stroke: #7b4fa6; stroke-width: 2.6; stroke-linecap: round"/>
    </g>
-   <g id="line2d_24">
+   <g id="line2d_26">
     <path d="M 144.645455 103.316309 
 L 178.972727 130.83068 
 " clip-path="url(#p8ba6c0eb39)" style="fill: none; stroke-dasharray: 6.5,4.68; stroke-dashoffset: 0; stroke: #7b4fa6; stroke-width: 2.6; stroke-linecap: round"/>
@@ -2002,13 +2015,19 @@ z
    <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="4.32" y="18.637812" transform="rotate(-0 4.32 18.637812)">Transient GO trajectories</text>
   </g>
   <g id="legend_1">
-   <g id="line2d_25">
+   <g id="line2d_27">
     <path style="fill: none; stroke: #7b4fa6; stroke-width: 2.6; stroke-linecap: round"/>
    </g>
    <g id="text_18">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="-122.769844" y="250.736484" transform="rotate(-0 -122.769844 250.736484)">Set mean (age means)</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="-100.794375" y="250.736484" transform="rotate(-0 -100.794375 250.736484)">leading-edge</text>
    </g>
-   <g id="line2d_26">
+   <g id="line2d_28">
+    <path style="fill: none; stroke: #bda7d2; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="-100.794375" y="264.237188" transform="rotate(-0 -100.794375 264.237188)">all</text>
+   </g>
+   <g id="line2d_29">
     <defs>
      <path id="me9e49344c4" d="M 0 3 
 C 0.795609 3 1.55874 2.683901 2.12132 2.12132 
@@ -2024,10 +2043,10 @@ z
     </defs>
     <g/>
    </g>
-   <g id="text_19">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="-122.769844" y="264.237188" transform="rotate(-0 -122.769844 264.237188)">Female</text>
+   <g id="text_20">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="-100.794375" y="277.737891" transform="rotate(-0 -100.794375 277.737891)">Female</text>
    </g>
-   <g id="line2d_27">
+   <g id="line2d_30">
     <defs>
      <path id="m99061083b6" d="M 0 -3 
 L -3 3 
@@ -2037,49 +2056,46 @@ z
     </defs>
     <g/>
    </g>
-   <g id="text_20">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="-122.769844" y="277.737891" transform="rotate(-0 -122.769844 277.737891)">Male</text>
+   <g id="text_21">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="1.340156" y="250.736484" transform="rotate(-0 1.340156 250.736484)">Male</text>
    </g>
    <g id="patch_7">
-    <path d="M -1.884375 250.736484 
-L 16.115625 250.736484 
-L 16.115625 244.436484 
-L -1.884375 244.436484 
+    <path d="M -23.859844 264.237188 
+L -5.859844 264.237188 
+L -5.859844 257.937187 
+L -23.859844 257.937187 
 z
 " style="fill: #5f6368; opacity: 0.35; stroke: #5f6368; stroke-linejoin: miter"/>
    </g>
-   <g id="text_21">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="23.315625" y="250.736484" transform="rotate(-0 23.315625 250.736484)">Gene IQR (25–75%)</text>
-   </g>
-   <g id="line2d_28">
-    <path d="M -1 261.087188 
-L 7.115625 261.087188 
-L 16.115625 261.087188 
-" style="fill: none; stroke: #c8c8c8; stroke-linecap: round"/>
-   </g>
    <g id="text_22">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="23.315625" y="264.237188" transform="rotate(-0 23.315625 264.237188)">Leading-edge genes (age means)</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="1.340156" y="264.237188" transform="rotate(-0 1.340156 264.237188)">Gene IQR (25–75%)</text>
    </g>
-   <g id="line2d_29">
-    <path d="M 192.370781 247.586484 
-L 201.370781 247.586484 
-L 210.370781 247.586484 
-" style="fill: none; stroke-dasharray: 3.5,2.52; stroke-dashoffset: 0; stroke: #5f6368; stroke-width: 1.4; stroke-linecap: round"/>
+   <g id="line2d_31">
+    <path style="fill: none; stroke: #c8c8c8; stroke-linecap: round"/>
    </g>
    <g id="text_23">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="217.570781" y="250.736484" transform="rotate(-0 217.570781 250.736484)">P14 → Adult (P180), compressed</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="1.340156" y="277.737891" transform="rotate(-0 1.340156 277.737891)">Leading-edge genes (age means)</text>
+   </g>
+   <g id="line2d_32">
+    <path d="M 170.395312 247.586484 
+L 179.395312 247.586484 
+L 188.395312 247.586484 
+" style="fill: none; stroke-dasharray: 3.5,2.52; stroke-dashoffset: 0; stroke: #5f6368; stroke-width: 1.4; stroke-linecap: round"/>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="195.595312" y="250.736484" transform="rotate(-0 195.595312 250.736484)">P14 → Adult (P180), compressed</text>
    </g>
    <g id="patch_8">
-    <path d="M 192.370781 264.237188 
-L 210.370781 264.237188 
-L 210.370781 257.937187 
-L 192.370781 257.937187 
-L 192.370781 264.237188 
+    <path d="M 170.395312 264.237188 
+L 188.395312 264.237188 
+L 188.395312 257.937187 
+L 170.395312 257.937187 
+L 170.395312 264.237188 
 z
 " style="fill: none; stroke: #e0201b; stroke-width: 1.4; stroke-linejoin: miter"/>
    </g>
-   <g id="text_24">
-    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="217.570781" y="264.237188" transform="rotate(-0 217.570781 264.237188)">Age vs rest: adj. p &lt; 0.05</text>
+   <g id="text_25">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #1d1d1f" x="195.595312" y="264.237188" transform="rotate(-0 195.595312 264.237188)">Age vs rest: adj. p &lt; 0.05</text>
    </g>
   </g>
  </g>
