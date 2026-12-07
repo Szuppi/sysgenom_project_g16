@@ -5,8 +5,10 @@
 #     text_representation:
 #       extension: .py
 #       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.7
 #   kernelspec:
-#     display_name: Python 3
+#     display_name: sysgenomics
 #     language: python
 #     name: python3
 # ---
@@ -662,7 +664,7 @@ def plot_heatmap(fig_size=(5.2, 6.4), title="Age-associated genes", vlim=2.5, cm
         save_figure(fig, file_name, formats, dpi, background)
 
 
-plot_heatmap(fig_size=(5.2, 6.4), title="Age-associated genes", vlim=2.5, cmap=None,
+plot_heatmap(fig_size=(9, 6), title="Age-associated genes", vlim=2.5, cmap=None,
              age_colors=None, sex_colors=None, profile_colors=None, show_age_strip=True,
              show_sex_strip=True, show_profile_strip=True, show_age_labels=True,
              show_column_labels=True, show_block_gaps=True, line_width=1.5, strip_height=0.035,
@@ -960,7 +962,7 @@ GO_PADJ_LIMIT = 1e-10
 
 overview_terms = plot_go_matrix(
     n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.05, color_by="padj",
-    show_nes=True, show_padj=False, outline_significant=True, outline_color=None,
+    show_nes=True, show_padj=False, outline_significant=False, outline_color=None,
     outline_width=1.1, cell_gap=0.06, nes_limit=GO_NES_LIMIT, padj_limit=GO_PADJ_LIMIT,
     cmap=None, age_colors=None, color_headers=True, label_wrap=46, show_go_ids=False,
     show_colorbar=True, colorbar_shrink=0.5, show_cutoff_on_colorbar=True,
