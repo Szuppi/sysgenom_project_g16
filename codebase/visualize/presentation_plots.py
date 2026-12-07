@@ -69,7 +69,7 @@ TABLES = [
     "sample_clusters.csv", "age_heatmap.csv", "age_heatmap_profiles.csv",
     "age_heatmap_centroids.csv", "wald_stage_contrasts.csv", "GO_BP_GSEA_across_ages.csv",
     "GO_BP_members.csv", "vst_expression.csv", "log_normalized_counts.csv",
-    "oligo_leading_edge_intersections.csv",
+    "oligo_leading_edge_intersections.csv", "age_LRT.csv",
 ]
 missing_tables = [name for name in TABLES if not (DATA / name).is_file()]
 if missing_tables:
@@ -284,6 +284,13 @@ GO_PADJ = go_age.pivot(index="ID", columns="age", values="p.adjust")[AGES]
 GO_NAMES = go_age.drop_duplicates("ID").set_index("ID")["Description"]
 GO_MEMBERS = (pd.read_csv(DATA / "GO_BP_members.csv")
               .groupby("ID")["gene"].apply(frozenset).to_dict())
+# Leading edge (the fgsea core genes, in rank order) of each term in each
+# age-vs-rest contrast, and the age-associated genes (LRT adjusted p < 0.05).
+GO_LEADING_EDGE = {(row.ID, row.age): tuple(row.core_enrichment.split("/"))
+                   for row in go_age.itertuples() if isinstance(row.core_enrichment, str)}
+age_lrt = pd.read_csv(DATA / "age_LRT.csv")
+AGE_GENES = frozenset(age_lrt.loc[age_lrt["padj"] < .05, "gene_id"]
+                      .str.replace(r"\.\d+$", "", regex=True))
 
 # Ranking used by the GO matrix and the trajectory picker: each term's best
 # age-vs-rest contrast by adjusted p, then raw p, then |NES|, then GO ID.
@@ -294,6 +301,7 @@ go_best = (go_age.assign(abs_nes=go_age["NES"].abs())
            .rename(columns={"p.adjust": "padj", "age": "best_age"})
            [["ID", "Description", "best_age", "padj", "pvalue", "NES"]]
            .reset_index(drop=True))
+GO_BEST_AGE = go_best.set_index("ID")["best_age"]
 print(f"{len(SAMPLES)} samples · {len(vst):,} genes · {len(GO_NES):,} GO terms tested · "
       f"{(go_best['padj'] < .05).sum():,} significant in an age-vs-rest contrast")
 
@@ -1003,8 +1011,10 @@ def age_positions(equal_spacing, adult_gap):
 def draw_profile(ax, profile, positions, color, th, label, line_width, marker_size,
                  show_markers, band, band_alpha, show_gene_lines, gene_line_color,
                  gene_line_width, gene_line_alpha, max_gene_lines, dashed_adult_segment):
-    """Draw one gene set on an axis and return the y-range of what was drawn."""
+    """Draw one gene set on an axis. Returns the y-range of the profile (mean,
+    band and mice) and the y-range of everything drawn, gene lines included."""
     drawn = [profile["mean"].to_numpy()]
+    gene_values = None
     solid, dashed = slice(0, len(AGES) - 1), slice(len(AGES) - 2, len(AGES))
     if show_gene_lines and profile["n"]:
         lines = profile["genes"]
@@ -1019,7 +1029,7 @@ def draw_profile(ax, profile, positions, color, th, label, line_width, marker_si
             ax.add_collection(LineCollection(segments, colors=gene_line_color,
                                              linewidths=gene_line_width, alpha=gene_line_alpha,
                                              linestyles=style, zorder=1))
-        drawn.append(values.ravel())
+        gene_values = values.ravel()
     if band == "genes_iqr":
         low, high = (profile["genes"].quantile(q).to_numpy() for q in (.25, .75))
     elif band == "spread":
@@ -1046,7 +1056,11 @@ def draw_profile(ax, profile, positions, color, th, label, line_width, marker_si
                        linewidth=.6, zorder=5)
         drawn.append(profile["mouse"].to_numpy())
     values = np.concatenate([np.ravel(v) for v in drawn])
-    return np.nanmin(values), np.nanmax(values)
+    profile_range = (np.nanmin(values), np.nanmax(values))
+    if gene_values is None:
+        return profile_range, profile_range
+    return profile_range, (min(profile_range[0], np.nanmin(gene_values)),
+                           max(profile_range[1], np.nanmax(gene_values)))
 
 
 def format_age_axis(ax, positions, th, tick_size, label_size, show_axis_break,
@@ -1120,14 +1134,26 @@ def draw_trajectories(entries, layout, file_name, fig_size, n_cols, share_y, tit
                       title_size, panel_title_size, panel_title_wrap, label_size, tick_size,
                       legend_size, y_label, line_width, marker_size, show_markers, band,
                       band_alpha, show_gene_lines, gene_line_color, gene_line_width,
-                      gene_line_alpha, max_gene_lines, equal_spacing, adult_gap,
+                      gene_line_alpha, max_gene_lines, gene_line_label, y_limits,
+                      equal_spacing, adult_gap,
                       show_axis_break, dashed_adult_segment, show_zero_line, show_grid,
                       significance_marker, on_age_axis, sig_box_width, sig_box_height,
                       sig_box_pad, sig_box_color, sig_box_linewidth, sig_box_style,
                       significance_label, show_legend, legend_loc, th, background, dpi,
                       formats):
     """Lay out gene-set trajectories as one overlay axis, panels on one canvas,
-    or separate figures. Each entry: dict(key, label, profile, color, sig_ages)."""
+    or separate figures. Each entry: dict(key, label, profile, color, sig_ages)
+    and optionally a "subtitle" shown under the panel title.
+
+    `y_limits`: "profile" fits the axis to the mean, band and mice (gene lines
+    are cut at the axis edge), "genes" also fits the gene lines, and a
+    (low, high) tuple fixes the range.
+    """
+    if isinstance(y_limits, str):
+        if y_limits not in {"profile", "genes"}:
+            raise ValueError("y_limits must be 'profile', 'genes' or a (low, high) tuple")
+    elif len(y_limits) != 2:
+        raise ValueError("y_limits must be 'profile', 'genes' or a (low, high) tuple")
     positions = age_positions(equal_spacing, adult_gap)
     groups = [entries] if layout in {"overlay", "panels"} else [[e] for e in entries]
     sig_color = sig_box_color or th["significance"]
@@ -1155,16 +1181,32 @@ def draw_trajectories(entries, layout, file_name, fig_size, n_cols, share_y, tit
                     lines_color, gene_line_width, gene_line_alpha, max_gene_lines,
                     dashed_adult_segment))
                 if layout != "overlay":
+                    subtitle = entry.get("subtitle")
+                    if subtitle:
+                        subtitle = fill(subtitle, round(panel_title_wrap * 1.25))
+                        sub_size = panel_title_size * .85
+                        ax.annotate(subtitle, xy=(0, 1), xycoords="axes fraction",
+                                    xytext=(0, 5), textcoords="offset points", ha="left",
+                                    va="bottom", fontsize=sub_size, color=th["muted"])
+                        pad = 9 + (subtitle.count("\n") + 1) * sub_size * 1.2
+                    else:
+                        pad = mpl.rcParams["axes.titlepad"]
                     ax.set_title(fill(entry["label"], panel_title_wrap),
-                                 fontsize=panel_title_size, loc="left", weight="bold")
+                                 fontsize=panel_title_size, loc="left", weight="bold", pad=pad)
             used = list(dict.fromkeys(ax for ax, _ in assignment))
-            all_lows = [lo for ax in used for lo, _ in extents[ax]]
-            all_highs = [hi for ax in used for _, hi in extents[ax]]
+            fit = 0 if y_limits == "profile" else 1
+            ranges = {ax: [r[fit] for r in extents[ax]] for ax in used}
+            all_lows = [lo for ax in used for lo, _ in ranges[ax]]
+            all_highs = [hi for ax in used for _, hi in ranges[ax]]
             for i, ax in enumerate(used):
-                low = min(all_lows) if share_y else min(lo for lo, _ in extents[ax])
-                high = max(all_highs) if share_y else max(hi for _, hi in extents[ax])
-                margin = .08 * (high - low or 1)
-                ax.set_ylim(low - margin, high + margin)
+                if isinstance(y_limits, str):
+                    low = min(all_lows) if share_y else min(lo for lo, _ in ranges[ax])
+                    high = max(all_highs) if share_y else max(hi for _, hi in ranges[ax])
+                    margin = .08 * (high - low or 1)
+                    ax.set_ylim(low - margin, high + margin)
+                else:
+                    low, high = y_limits
+                    ax.set_ylim(low, high)
                 if show_grid:
                     ax.grid(axis="y", zorder=0)
                 if show_zero_line and low < 0 < high:
@@ -1196,7 +1238,7 @@ def draw_trajectories(entries, layout, file_name, fig_size, n_cols, share_y, tit
                                                 "spread": "Female–male range"}[band]))
                 if show_gene_lines:
                     handles.append(Line2D([], [], color=th["gene_line"], lw=1,
-                                          label="Individual genes (age means)"))
+                                          label=gene_line_label))
                 if dashed_adult_segment:
                     handles.append(Line2D([], [], color=th["muted"], lw=1.4, ls=(0, (2.5, 1.8)),
                                           label="P14 → Adult (P180), compressed"))
@@ -1221,45 +1263,76 @@ def draw_trajectories(entries, layout, file_name, fig_size, n_cols, share_y, tit
 # %% [markdown]
 # ## 6 · GO trajectories by shape
 # Candidate terms: adjusted p < `significance_alpha` in at least one age-vs-rest
-# contrast. Shapes use the six age means of the z-scored set score:
+# contrast. Each trajectory averages the genes chosen by `genes`:
 #
-# * **UP**: Spearman ρ(age order, means) ≥ `min_rho`; **DOWN**: ρ ≤ −`min_rho`
+# * `"leading_edge"` (default): the term's leading edge in its most significant
+#   age-vs-rest contrast, i.e. the core genes that produce the GSEA signal. These
+#   genes are selected for being extreme at that age, so part of the trend comes
+#   from the selection; each panel states the gene count.
+# * `"all"`: every expressed gene of the term.
+# * `"age_associated"`: the term's genes with LRT adjusted p < 0.05.
+#
+# Shapes use the six age means of the z-scored score of those genes, checked in
+# this order:
+#
 # * **TRANSIENT**: peak at P6–P14 that exceeds both P4 and Adult by ≥ `min_peak`
+# * **UP**: Spearman ρ(age order, means) ≥ `min_rho`; **DOWN**: ρ ≤ −`min_rho`
 #
 # Within each shape the `n_trajectories` most significant terms are kept,
 # skipping near-duplicates. Red boxes mark ages whose age-vs-rest contrast has
-# adjusted p < `significance_alpha` (either direction).
+# adjusted p < `significance_alpha` (either direction). `y_limits="profile"`
+# fits the axis to the mean, band and mice; gene lines beyond it are cut off.
 
 # %%
+GENE_CHOICES = {"leading_edge": "Leading-edge genes (age means)",
+                "all": "Individual genes (age means)",
+                "age_associated": "Age-associated genes (age means)"}
+
+
+def go_term_genes(term, genes):
+    """The genes of a term that a trajectory averages, and a panel subtitle."""
+    total = len(GO_MEMBERS[term])
+    if genes == "leading_edge":
+        age = GO_BEST_AGE[term]
+        chosen = GO_LEADING_EDGE[(term, age)]
+        return chosen, f"{len(chosen)} of {total} genes · leading edge at {age}"
+    if genes == "age_associated":
+        chosen = GO_MEMBERS[term] & AGE_GENES
+        return chosen, f"{len(chosen)} of {total} genes · age-associated (LRT)"
+    if genes == "all":
+        return GO_MEMBERS[term], f"{total} genes"
+    raise ValueError("genes must be 'leading_edge', 'all' or 'age_associated'")
+
+
 _shape_cache = {}
 
 
-def go_term_shape(term, min_rho, min_peak):
-    if term not in _shape_cache:
-        means = set_profile(GO_MEMBERS[term], vst, "zscore")["mean"].to_numpy()
+def go_term_shape(term, genes, min_rho, min_peak):
+    if (term, genes) not in _shape_cache:
+        means = set_profile(go_term_genes(term, genes)[0], vst, "zscore")["mean"].to_numpy()
         rho = spearmanr(np.arange(len(AGES)), means).statistic
         peak = int(np.argmax(means))
-        _shape_cache[term] = (rho, peak, means[peak] - max(means[0], means[-1]))
-    rho, peak, rise = _shape_cache[term]
-    if rho >= min_rho:
+        _shape_cache[term, genes] = (rho, peak, means[peak] - max(means[0], means[-1]))
+    rho, peak, rise = _shape_cache[term, genes]
+    if 0 < peak < len(AGES) - 1 and rise >= min_peak:
+        shape = "TRANSIENT"
+    elif rho >= min_rho:
         shape = "UP"
     elif rho <= -min_rho:
         shape = "DOWN"
-    elif 0 < peak < len(AGES) - 1 and rise >= min_peak:
-        shape = "TRANSIENT"
     else:
         shape = None
     return shape, rho, AGES[peak], rise
 
 
-def select_go_trajectories(shapes, n_trajectories, min_rho, min_peak, max_overlap,
+def select_go_trajectories(shapes, n_trajectories, genes, min_rho, min_peak, max_overlap,
                            significance_alpha):
     """The most significant terms of each shape, as {shape: DataFrame}."""
     chosen = {shape: [] for shape in shapes}
     for row in go_best[go_best["padj"] < significance_alpha].itertuples():
         if all(len(rows) == n_trajectories for rows in chosen.values()):
             break
-        shape, rho, peak_age, rise = go_term_shape(row.ID, min_rho, min_peak)
+        shape, rho, peak_age, rise = go_term_shape(row.ID, genes, min_rho, min_peak)
         if shape not in chosen or len(chosen[shape]) == n_trajectories:
             continue
         kept = [r["ID"] for r in chosen[shape]]
@@ -1269,7 +1342,10 @@ def select_go_trajectories(shapes, n_trajectories, min_rho, min_peak, max_overla
                               "best_age": row.best_age, "padj": row.padj, "NES": row.NES,
                               "rho": round(rho, 3), "peak_age": peak_age,
                               "peak_rise": round(rise, 3),
-                              "genes": set_profile(GO_MEMBERS[row.ID], vst, "zscore")["n"]})
+                              "genes_used": set_profile(go_term_genes(row.ID, genes)[0], vst,
+                                                        "zscore")["n"],
+                              "genes_total": len(GO_MEMBERS[row.ID]),
+                              "gene_choice": genes})
     for shape, rows in chosen.items():
         if len(rows) < n_trajectories:
             print(f"Only {len(rows)} {shape} terms meet the criteria.")
@@ -1277,8 +1353,9 @@ def select_go_trajectories(shapes, n_trajectories, min_rho, min_peak, max_overla
 
 
 def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
-                         same_figure=None, min_rho=0.8, min_peak=0.3, max_overlap=0.8,
-                         significance_alpha=0.05, gene_scale="zscore", colors=None,
+                         same_figure=None, genes="leading_edge", min_rho=0.8, min_peak=0.3,
+                         max_overlap=0.8, significance_alpha=0.05, gene_scale="zscore",
+                         y_limits="profile", show_gene_info=True, colors=None,
                          fig_size=(12.0, 4.2), separate_fig_size=(4.6, 4.0), n_cols=3,
                          share_y=True, title="{shape} GO trajectories", title_size=14,
                          panel_title_size=10.5, panel_title_wrap=34, label_size=10.5,
@@ -1296,26 +1373,31 @@ def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
     """Pick and draw the most significant GO terms of each trajectory shape.
 
     `same_figure[shape]` puts a shape's terms in panels on one canvas (`fig_size`);
-    otherwise each term is its own figure (`separate_fig_size`). Returns
-    {shape: DataFrame} of the chosen terms.
+    otherwise each term is its own figure (`separate_fig_size`). `genes` chooses
+    the genes each trajectory averages; `show_gene_info` writes their count under
+    each panel title. Returns {shape: DataFrame} of the chosen terms.
     """
     shapes = list(shapes)
     same_figure = same_figure or {shape: True for shape in shapes}
     th = theme(background, ink)
     colors = colors or th["shapes"]
-    selected = select_go_trajectories(shapes, n_trajectories, min_rho, min_peak,
+    selected = select_go_trajectories(shapes, n_trajectories, genes, min_rho, min_peak,
                                       max_overlap, significance_alpha)
     for shape in shapes:
         table = selected[shape]
         if table.empty:
             continue
-        entries = [{
-            "key": term.replace(":", ""),
-            "label": f"{GO_NAMES[term]} ({term})",
-            "profile": set_profile(GO_MEMBERS[term], vst, gene_scale),
-            "color": colors[shape],
-            "sig_ages": [a for a in AGES if GO_PADJ.at[term, a] < significance_alpha],
-        } for term in table["ID"]]
+        entries = []
+        for term in table["ID"]:
+            term_genes, info = go_term_genes(term, genes)
+            entries.append({
+                "key": term.replace(":", ""),
+                "label": f"{GO_NAMES[term]} ({term})",
+                "subtitle": info if show_gene_info else None,
+                "profile": set_profile(term_genes, vst, gene_scale),
+                "color": colors[shape],
+                "sig_ages": [a for a in AGES if GO_PADJ.at[term, a] < significance_alpha],
+            })
         together = same_figure.get(shape, True)
         draw_trajectories(
             entries, layout="panels" if together else "separate",
@@ -1329,6 +1411,7 @@ def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
             band=band, band_alpha=band_alpha, show_gene_lines=show_gene_lines,
             gene_line_color=gene_line_color, gene_line_width=gene_line_width,
             gene_line_alpha=gene_line_alpha, max_gene_lines=max_gene_lines,
+            gene_line_label=GENE_CHOICES[genes], y_limits=y_limits,
             equal_spacing=equal_spacing, adult_gap=adult_gap, show_axis_break=show_axis_break,
             dashed_adult_segment=dashed_adult_segment, show_zero_line=show_zero_line,
             show_grid=show_grid, significance_marker=significance_marker,
@@ -1343,9 +1426,10 @@ def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
 
 trajectory_terms = plot_go_trajectories(
     shapes=["DOWN", "UP", "TRANSIENT"], n_trajectories=3,
-    same_figure={"DOWN": True, "UP": True, "TRANSIENT": True}, min_rho=0.8, min_peak=0.3,
-    max_overlap=0.8, significance_alpha=0.05, gene_scale="zscore", colors=None,
-    fig_size=(12.0, 4.2), separate_fig_size=(4.6, 4.0), n_cols=3, share_y=True,
+    same_figure={"DOWN": False, "UP": False, "TRANSIENT": False}, genes="leading_edge",
+    min_rho=0.8, min_peak=0.3, max_overlap=0.8, significance_alpha=0.05, gene_scale="zscore",
+    y_limits="profile", show_gene_info=True, colors=None,
+    fig_size=(12.0, 4.2), separate_fig_size=(3, 4.0), n_cols=3, share_y=True,
     title="{shape} GO trajectories", title_size=14, panel_title_size=10.5,
     panel_title_wrap=34, label_size=10.5, tick_size=9, legend_size=9, line_width=2.6,
     marker_size=30, show_markers=True, band="genes_iqr", band_alpha=0.22,
@@ -1482,7 +1566,8 @@ def plot_oligo_trajectories(sets=("Precursor markers", "Differentiation markers"
                             show_gene_lines=False, gene_line_color=None, gene_line_width=0.8,
                             gene_line_alpha=0.5, max_gene_lines=None, equal_spacing=False,
                             adult_gap=4.0, show_axis_break=True, dashed_adult_segment=True,
-                            show_zero_line=True, show_grid=True, show_legend=True,
+                            y_limits="profile", show_zero_line=True, show_grid=True,
+                            show_legend=True,
                             legend_loc="best", background="white", ink="dark", dpi=300,
                             formats=("png", "svg"),
                             file_name="oligodendrocytes/marker_trajectories"):
@@ -1502,7 +1587,8 @@ def plot_oligo_trajectories(sets=("Precursor markers", "Differentiation markers"
         y_label=y_axis_label(gene_scale, "log₂ normalized counts"),
         show_gene_lines=show_gene_lines, gene_line_color=gene_line_color,
         gene_line_width=gene_line_width, gene_line_alpha=gene_line_alpha,
-        max_gene_lines=max_gene_lines, show_zero_line=show_zero_line,
+        max_gene_lines=max_gene_lines, gene_line_label="Individual genes (age means)",
+        y_limits=y_limits, show_zero_line=show_zero_line,
         significance_marker=False, on_age_axis=True, sig_box_width=None, sig_box_height=None,
         sig_box_pad=0, sig_box_color=None, sig_box_linewidth=1, sig_box_style="-",
         significance_label="",
@@ -1524,9 +1610,9 @@ plot_oligo_trajectories(
     legend_size=9, line_width=2.6, marker_size=30, show_markers=True, band="spread",
     band_alpha=0.18, show_gene_lines=False, gene_line_color=None, gene_line_width=0.8,
     gene_line_alpha=0.5, max_gene_lines=None, equal_spacing=False, adult_gap=4.0,
-    show_axis_break=True, dashed_adult_segment=True, show_zero_line=True, show_grid=True,
-    show_legend=True, legend_loc="best", background="white", ink="dark", dpi=300,
-    formats=("png", "svg"),
+    show_axis_break=True, dashed_adult_segment=True, y_limits="profile", show_zero_line=True,
+    show_grid=True, show_legend=True, legend_loc="best", background="white", ink="dark",
+    dpi=300, formats=("png", "svg"),
     file_name="oligodendrocytes/marker_trajectories")
 
 
@@ -1543,8 +1629,8 @@ def plot_oligo_marker_genes(sets=("Precursor markers", "Differentiation markers"
                             legend_size=9, line_width=2.2, marker_size=26, show_markers=True,
                             band="spread", band_alpha=0.2, equal_spacing=False, adult_gap=4.0,
                             show_axis_break=True, dashed_adult_segment=True, show_grid=True,
-                            show_legend=True, legend_loc="best", background="white", ink="dark",
-                            dpi=300, formats=("png", "svg"),
+                            y_limits="profile", show_legend=True, legend_loc="best",
+                            background="white", ink="dark", dpi=300, formats=("png", "svg"),
                             file_name="oligodendrocytes/marker_genes"):
     """Small multiples of the individual marker genes, colored by their set."""
     th = theme(background, ink)
@@ -1558,7 +1644,8 @@ def plot_oligo_marker_genes(sets=("Precursor markers", "Differentiation markers"
     draw_trajectories(
         entries, layout="panels", file_name=file_name, fig_size=fig_size,
         y_label="log₂ normalized counts", show_gene_lines=False, gene_line_color=None,
-        gene_line_width=0, gene_line_alpha=0, max_gene_lines=None, show_zero_line=False,
+        gene_line_width=0, gene_line_alpha=0, max_gene_lines=None,
+        gene_line_label="Individual genes (age means)", y_limits=y_limits, show_zero_line=False,
         panel_title_wrap=40,
         significance_marker=False, on_age_axis=True, sig_box_width=None, sig_box_height=None,
         sig_box_pad=0, sig_box_color=None, sig_box_linewidth=1, sig_box_style="-",
@@ -1581,10 +1668,9 @@ if show_marker_genes:
         title="Oligodendrocyte-lineage marker genes", title_size=14, panel_title_size=10.5,
         label_size=10, tick_size=8.5, legend_size=9, line_width=2.2, marker_size=26,
         show_markers=True, band="spread", band_alpha=0.2, equal_spacing=False, adult_gap=4.0,
-        show_axis_break=True, dashed_adult_segment=True, show_grid=True, show_legend=True,
-        legend_loc="best",
-        background="white", ink="dark", dpi=300, formats=("png", "svg"),
-        file_name="oligodendrocytes/marker_genes")
+        show_axis_break=True, dashed_adult_segment=True, show_grid=True, y_limits="profile",
+        show_legend=True, legend_loc="best", background="white", ink="dark", dpi=300,
+        formats=("png", "svg"), file_name="oligodendrocytes/marker_genes")
 
 
 # %% [markdown]
@@ -1606,7 +1692,8 @@ def plot_barrel_trajectories(sets=("L4 dendrite candidates", "Barrel-hollow mark
                              show_gene_lines=False, gene_line_color=None, gene_line_width=0.8,
                              gene_line_alpha=0.5, max_gene_lines=None, equal_spacing=False,
                              adult_gap=4.0, show_axis_break=True, dashed_adult_segment=True,
-                             show_zero_line=True, show_grid=True, show_legend=True,
+                             y_limits="profile", show_zero_line=True, show_grid=True,
+                             show_legend=True,
                              legend_loc="best", background="white", ink="dark", dpi=300,
                              formats=("png", "svg"),
                              file_name="barrel/barrel_trajectories"):
@@ -1624,7 +1711,8 @@ def plot_barrel_trajectories(sets=("L4 dendrite candidates", "Barrel-hollow mark
         y_label=y_axis_label(gene_scale, "VST expression"),
         show_gene_lines=show_gene_lines, gene_line_color=gene_line_color,
         gene_line_width=gene_line_width, gene_line_alpha=gene_line_alpha,
-        max_gene_lines=max_gene_lines, show_zero_line=show_zero_line,
+        max_gene_lines=max_gene_lines, gene_line_label="Individual genes (age means)",
+        y_limits=y_limits, show_zero_line=show_zero_line,
         significance_marker=False, on_age_axis=True, sig_box_width=None, sig_box_height=None,
         sig_box_pad=0, sig_box_color=None, sig_box_linewidth=1, sig_box_style="-",
         significance_label="",
@@ -1646,7 +1734,6 @@ plot_barrel_trajectories(
     marker_size=30, show_markers=True, band="genes_iqr", band_alpha=0.18,
     show_gene_lines=False, gene_line_color=None, gene_line_width=0.8, gene_line_alpha=0.5,
     max_gene_lines=None, equal_spacing=False, adult_gap=4.0, show_axis_break=True,
-    dashed_adult_segment=True, show_zero_line=True, show_grid=True, show_legend=True,
-    legend_loc="best",
-    background="white", ink="dark", dpi=300, formats=("png", "svg"),
-    file_name="barrel/barrel_trajectories")
+    dashed_adult_segment=True, y_limits="profile", show_zero_line=True, show_grid=True,
+    show_legend=True, legend_loc="best", background="white", ink="dark", dpi=300,
+    formats=("png", "svg"), file_name="barrel/barrel_trajectories")
