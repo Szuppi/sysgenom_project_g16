@@ -23,9 +23,12 @@
 # 2. *Are there clear patterns of gene expression in the data?* Two heatmaps of the
 #    real age-associated genes: one with the genes in random order and the colours
 #    smoothed, one with the genes ordered by their k-means profile.
+# 3. Schematic decreasing, increasing and transient expression trajectories, drawn
+#    from the GO trajectories of `presentation_plots.py` and smoothed.
 #
 # The PCA points are made up and only convey the idea, so the PCA axes carry no
-# numbers. The heatmaps use the real z-scores from `age_heatmap.csv`, so run
+# numbers. The heatmaps and trajectories use real tables (`age_heatmap.csv`,
+# `vst_expression.csv`, `GO_BP_GSEA_across_ages.csv`), so run
 # `Rscript codebase/analysis/L4_analysis.R` from the repository root first.
 #
 # Palette, `theme` and `save_figure` come from `plot_setup.py`, shared with
@@ -60,6 +63,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, Patch
 import numpy as np
 import pandas as pd
+from scipy.interpolate import make_smoothing_spline
 from scipy.ndimage import gaussian_filter
 from scipy.stats import spearmanr
 
@@ -67,8 +71,8 @@ sys.path.insert(0, str(next(path for path in [Path.cwd(), *Path.cwd().parents]
                             if (path / "codebase/visualize/plot_setup.py").is_file())
                        / "codebase/visualize"))
 from plot_setup import (  # noqa: E402
-    AGE_OF, AGES, LEAF_ORDER, SEX_LABELS, SEX_MARKERS, SEX_OF, heatmap_z, pca_scores,
-    save_figure, theme,
+    AGE_DAYS, AGE_OF, AGES, DATA, LEAF_ORDER, SAMPLES, SEX_LABELS, SEX_MARKERS, SEX_OF,
+    SHAPE_NAMES, heatmap_z, pca_scores, require_tables, save_figure, theme,
 )
 
 # %% [markdown]
@@ -382,3 +386,195 @@ plot_concept_heatmap(
     show_legends=False, strip_height=0.035,
     title_size=14, label_size=10.5, tick_size=8.5, legend_size=8.5, background="white",
     ink="dark", dpi=300, formats=("png", "svg"), file_name="concept/heatmap_sharp")
+
+
+# %% [markdown]
+# ## 3 · Trajectory shapes
+#
+# Schematic versions of the GO trajectories in `presentation_plots.py` (section 6).
+# Each curve is the trajectory of the first term `plot_go_trajectories` picks for
+# its shape, computed in the same way: the term's leading-edge genes in its most
+# significant age-vs-rest test, VST expression z-scored per gene across the 12 mice,
+# averaged per age. The band is the IQR across those genes.
+#
+# | Shape | GO term |
+# | --- | --- |
+# | Decreasing | GO:0022613 ribonucleoprotein complex biogenesis |
+# | Increasing | GO:0048167 regulation of synaptic plasticity |
+# | Transient | GO:0001525 angiogenesis (peak at P10) |
+#
+# The age means and the band edges are smoothed with a smoothing spline
+# (`smoothing`: 0 runs the curve through the age means, larger values make it
+# smoother). The fit uses the age axis rescaled to 0–1, so `smoothing` acts the
+# same with true and with equal spacing.
+#
+# By default the figures carry only the axis titles and the first and last age
+# (`age_ticks="ends"`). The labels of the real figures can be switched back on:
+# `age_ticks="all"`, `show_y_ticks`, `show_points` (the age means), `show_zero_line`,
+# `show_axis_break`, `dashed_adult_segment`, `show_legend`, `show_term_label` (GO
+# term and gene count under the title) and `title`.
+
+# %%
+require_tables(["vst_expression.csv", "GO_BP_GSEA_across_ages.csv"])
+vst = pd.read_csv(DATA / "vst_expression.csv", index_col=0)[SAMPLES]
+go_age = pd.read_csv(DATA / "GO_BP_GSEA_across_ages.csv")
+go_age = go_age[go_age["contrast"].isin([f"{age} vs rest" for age in AGES])].copy()
+go_age["age"] = go_age["contrast"].str.removesuffix(" vs rest")
+TRAJECTORY_TERMS = {"DOWN": "GO:0022613", "UP": "GO:0048167", "TRANSIENT": "GO:0001525"}
+
+
+def term_trajectory(term):
+    """Age means and gene IQR of a term's leading edge (as in `presentation_plots.py`)."""
+    rows = (go_age[go_age["ID"] == term].assign(abs_nes=lambda d: d["NES"].abs())
+            .sort_values(["p.adjust", "pvalue", "abs_nes"], ascending=[True, True, False]))
+    if rows.empty:
+        raise ValueError(f"{term} was not tested in the age-vs-rest GSEA")
+    best = rows.iloc[0]
+    genes = [g for g in dict.fromkeys(best["core_enrichment"].split("/")) if g in vst.index]
+    x = vst.loc[genes]
+    x = x[x.std(axis=1) > 0]
+    z = x.sub(x.mean(axis=1), axis=0).div(x.std(axis=1), axis=0)
+    gene_means = z.T.groupby(AGE_OF.loc[z.columns].to_numpy()).mean().T[AGES]
+    return {"mean": gene_means.mean().to_numpy(), "low": gene_means.quantile(.25).to_numpy(),
+            "high": gene_means.quantile(.75).to_numpy(), "n": len(z),
+            "label": f"{best['Description']} ({term})", "best_age": best["age"]}
+
+
+def smooth_curve(x, y, smoothing, n_points):
+    """Smoothing spline through (x, y) on x rescaled to 0–1, evaluated at n_points."""
+    unit = (x - x[0]) / (x[-1] - x[0])
+    grid = np.linspace(0, 1, n_points)
+    values = make_smoothing_spline(unit, y, lam=smoothing * 1e-3 if smoothing else 0)(grid)
+    return x[0] + grid * (x[-1] - x[0]), values
+
+
+def plot_concept_trajectory(shape="DOWN", term=None, smoothing=1.0, n_points=300,
+                            color=None, line_width=3.0, show_band=True, band_alpha=0.22,
+                            equal_spacing=False, adult_gap=4.0, fig_size=(3.0, 2.2),
+                            title=None, x_label="Age", y_label="Expression",
+                            age_ticks="ends", show_y_ticks=False, show_points=False,
+                            point_size=24, show_zero_line=False, show_grid=False,
+                            show_axis_break=False, dashed_adult_segment=False,
+                            show_legend=False, show_term_label=False, title_size=12,
+                            label_size=10, tick_size=9, legend_size=8, background="white",
+                            ink="dark", dpi=300, formats=("png", "svg"),
+                            file_name="concept/trajectory_decreasing"):
+    """Smoothed schematic trajectory of one shape ("DOWN", "UP" or "TRANSIENT").
+
+    `term` None uses TRAJECTORY_TERMS[shape]; `color` None uses the shape colour.
+    `age_ticks` is "ends" (first and last age), "all" or None.
+    """
+    th = theme(background, ink)
+    color = color or th["shapes"][shape]
+    data = term_trajectory(term or TRAJECTORY_TERMS[shape])
+    positions = (np.arange(len(AGES), dtype=float) if equal_spacing
+                 else np.array([*AGE_DAYS, AGE_DAYS[-1] + adult_gap], dtype=float))
+    x, mean = smooth_curve(positions, data["mean"], smoothing, n_points)
+    with plt.rc_context(th["rc"]):
+        fig, ax = plt.subplots(figsize=fig_size, layout="constrained")
+        drawn = [mean]
+        if show_band:
+            _, low = smooth_curve(positions, data["low"], smoothing, n_points)
+            _, high = smooth_curve(positions, data["high"], smoothing, n_points)
+            ax.fill_between(x, low, high, color=color, alpha=band_alpha, lw=0, zorder=2)
+            drawn += [low, high]
+        adult = x >= positions[-2]
+        if dashed_adult_segment:
+            ax.plot(x[~adult], mean[~adult], color=color, lw=line_width, zorder=4,
+                    label=SHAPE_NAMES[shape])
+            ax.plot(x[adult], mean[adult], color=color, lw=line_width, zorder=4,
+                    ls=(0, (2.5, 1.8)))
+        else:
+            ax.plot(x, mean, color=color, lw=line_width, zorder=4, label=SHAPE_NAMES[shape])
+        if show_points:
+            ax.scatter(positions, data["mean"], s=point_size, color=color,
+                       edgecolor=th["marker_edge"], linewidth=.6, zorder=5)
+            drawn.append(data["mean"])
+        values = np.concatenate(drawn)
+        margin = .08 * np.ptp(values)
+        ax.set_ylim(values.min() - margin, values.max() + margin)
+        span = positions[-1] - positions[0]
+        ax.set_xlim(positions[0] - .04 * span, positions[-1] + .04 * span)
+        if show_grid:
+            ax.grid(axis="y", zorder=0)
+        if show_zero_line and values.min() < 0 < values.max():
+            ax.axhline(0, color=th["muted"], lw=.7, alpha=.6, zorder=0)
+        if age_ticks == "all":
+            ax.set_xticks(positions, AGES)
+        elif age_ticks == "ends":
+            ax.set_xticks(positions[[0, -1]], [AGES[0], AGES[-1]])
+        elif age_ticks is None:
+            ax.set_xticks([])
+        else:
+            raise ValueError("age_ticks must be 'ends', 'all' or None")
+        ax.tick_params(axis="x", labelsize=tick_size)
+        if show_y_ticks:
+            ax.tick_params(axis="y", labelsize=tick_size)
+        else:
+            ax.set_yticks([])
+        if x_label:
+            ax.set_xlabel(x_label, fontsize=label_size)
+        if y_label:
+            ax.set_ylabel(y_label, fontsize=label_size)
+        if show_axis_break and not equal_spacing:
+            x_break = (positions[-2] + positions[-1]) / 2
+            ax.plot([x_break], [0], transform=transforms.blended_transform_factory(
+                        ax.transData, ax.transAxes), ls="", marker=[(-1, -1.8), (1, 1.8)],
+                    markersize=7, mew=1, color=th["fg"], clip_on=False, zorder=6)
+        if show_legend:
+            handles = [Line2D([], [], color=color, lw=line_width, label=SHAPE_NAMES[shape])]
+            if show_band:
+                handles.append(Patch(color=color, alpha=band_alpha, label="Gene IQR (25–75%)"))
+            ax.legend(handles=handles, fontsize=legend_size, loc="best")
+        if title:
+            ax.set_title(title, fontsize=title_size, loc="left", weight="bold",
+                         pad=18 if show_term_label else 6)
+        if show_term_label:
+            ax.annotate(f"{data['label']} · {data['n']} leading-edge genes",
+                        xy=(0, 1), xycoords="axes fraction", xytext=(0, 4),
+                        textcoords="offset points", ha="left", va="bottom",
+                        fontsize=legend_size, color=th["muted"])
+        save_figure(fig, file_name, formats, dpi, background)
+
+
+# %% [markdown]
+# ### Decreasing
+
+# %%
+plot_concept_trajectory(
+    shape="DOWN", term=None, smoothing=1.0, n_points=300, color=None, line_width=3.0,
+    show_band=True, band_alpha=0.22, equal_spacing=False, adult_gap=4.0, fig_size=(3.0, 2.2),
+    title=None, x_label="Age", y_label="Expression", age_ticks="ends", show_y_ticks=False,
+    show_points=False, point_size=24, show_zero_line=False, show_grid=False,
+    show_axis_break=False, dashed_adult_segment=False, show_legend=False,
+    show_term_label=False, title_size=12, label_size=10, tick_size=9, legend_size=8,
+    background="white", ink="dark", dpi=300, formats=("png", "svg"),
+    file_name="concept/trajectory_decreasing")
+
+# %% [markdown]
+# ### Increasing
+
+# %%
+plot_concept_trajectory(
+    shape="UP", term=None, smoothing=1.0, n_points=300, color=None, line_width=3.0,
+    show_band=True, band_alpha=0.22, equal_spacing=False, adult_gap=4.0, fig_size=(3.0, 2.2),
+    title=None, x_label="Age", y_label="Expression", age_ticks="ends", show_y_ticks=False,
+    show_points=False, point_size=24, show_zero_line=False, show_grid=False,
+    show_axis_break=False, dashed_adult_segment=False, show_legend=False,
+    show_term_label=False, title_size=12, label_size=10, tick_size=9, legend_size=8,
+    background="white", ink="dark", dpi=300, formats=("png", "svg"),
+    file_name="concept/trajectory_increasing")
+
+# %% [markdown]
+# ### Transient
+
+# %%
+plot_concept_trajectory(
+    shape="TRANSIENT", term=None, smoothing=1.0, n_points=300, color=None, line_width=3.0,
+    show_band=True, band_alpha=0.22, equal_spacing=False, adult_gap=4.0, fig_size=(3.0, 2.2),
+    title=None, x_label="Age", y_label="Expression", age_ticks="ends", show_y_ticks=False,
+    show_points=False, point_size=24, show_zero_line=False, show_grid=False,
+    show_axis_break=False, dashed_adult_segment=False, show_legend=False,
+    show_term_label=False, title_size=12, label_size=10, tick_size=9, legend_size=8,
+    background="white", ink="dark", dpi=300, formats=("png", "svg"),
+    file_name="concept/trajectory_transient")
