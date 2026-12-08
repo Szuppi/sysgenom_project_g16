@@ -223,7 +223,7 @@ def plot_concept_pca(points, fig_size=(4.8, 4.0), title=None, axis_limit=1.25,
 # %%
 plot_concept_pca(
     structured_points(jitter=0.05, seed=1),
-    fig_size=(4.8, 4.0), title=None, axis_limit=1.25, point_size=90, marker_edge_width=0.8,
+    fig_size=(2, 2), title=None, axis_limit=1.25, point_size=90, marker_edge_width=0.8,
     age_colors=None, show_centroid_path=True, path_color=None, line_width=1.4,
     path_style="-", show_path_arrows=True, arrow_size=11, show_markers=True,
     centroid_marker_size=16, show_grid=True, variance=None, show_legends=False,
@@ -239,7 +239,7 @@ plot_concept_pca(
     unstructured_points(seed=7, spread=1.0, clumpiness=0.7, pair_distance=(0.4, 0.85),
                         max_age_trend=0.45, max_main_axis=0.6, min_crossings=2,
                         max_tries=20000),
-    fig_size=(4.8, 4.0), title=None, axis_limit=1.25, point_size=90, marker_edge_width=0.8,
+    fig_size=(2, 2), title=None, axis_limit=1.25, point_size=90, marker_edge_width=0.8,
     age_colors=None, show_centroid_path=True, path_color=None, line_width=1.4,
     path_style="-", show_path_arrows=True, arrow_size=11, show_markers=True,
     centroid_marker_size=16, show_grid=True, variance=None, show_legends=False,
@@ -276,7 +276,7 @@ def plot_concept_heatmap(row_order="profile", seed=1, blur=0, blur_samples=0,
                          keep_intensity=True, contrast=1.0,
                          fig_size=(4.6, 6.0), title=None, vlim=2.5, cmap=None,
                          interpolation="antialiased", age_colors=None, sex_colors=None,
-                         show_age_strip=True, show_sex_strip=True, show_age_labels=True,
+                         show_age_strip=True, age_strip_annot="Age", show_sex_strip=True, show_age_labels=True,
                          show_column_labels=False, show_colorbar=True, show_legends=False,
                          strip_height=0.035, title_size=14, label_size=10.5,
                          tick_size=8.5, legend_size=8.5, background="white", ink="dark",
@@ -294,7 +294,7 @@ def plot_concept_heatmap(row_order="profile", seed=1, blur=0, blur_samples=0,
         smoothed = gaussian_filter(matrix, sigma=(blur, blur_samples), mode="nearest")
         matrix = smoothed / smoothed.std() * matrix.std() if keep_intensity else smoothed
     matrix = matrix * contrast
-    strips = [("Age", [ages[AGE_OF[s]] for s in LEAF_ORDER])] if show_age_strip else []
+    strips = [(age_strip_annot, [ages[AGE_OF[s]] for s in LEAF_ORDER])] if show_age_strip else []
     if show_sex_strip:
         strips.append(("Sex", [sexes[SEX_OF[s]] for s in LEAF_ORDER]))
     with plt.rc_context(th["rc"]):
@@ -362,10 +362,10 @@ def plot_concept_heatmap(row_order="profile", seed=1, blur=0, blur_samples=0,
 # %%
 plot_concept_heatmap(
     row_order="shuffled", seed=1, blur=25, blur_samples=0, keep_intensity=True, contrast=1.0,
-    fig_size=(4.6, 6.0), title=None, vlim=2.5, cmap=None, interpolation="antialiased",
-    age_colors=None, sex_colors=None, show_age_strip=True, show_sex_strip=True,
-    show_age_labels=True, show_column_labels=False, show_colorbar=True, show_legends=False,
-    strip_height=0.035,
+    fig_size=(3, 2.5), title=None, vlim=2.5, cmap=None, interpolation="antialiased",
+    age_colors=None, sex_colors=None, show_age_strip=True, age_strip_annot="",
+    show_sex_strip=False, show_age_labels=True, show_column_labels=False, show_colorbar=False,
+    show_legends=False, strip_height=0.035,
     title_size=14, label_size=10.5, tick_size=8.5, legend_size=8.5, background="white",
     ink="dark", dpi=300, formats=("png", "svg"), file_name="concept/heatmap_blurred")
 
@@ -376,9 +376,9 @@ plot_concept_heatmap(
 # %%
 plot_concept_heatmap(
     row_order="profile", seed=1, blur=0, blur_samples=0, keep_intensity=True, contrast=1.0,
-    fig_size=(4.6, 6.0), title=None, vlim=2.5, cmap=None, interpolation="antialiased",
-    age_colors=None, sex_colors=None, show_age_strip=True, show_sex_strip=True,
-    show_age_labels=True, show_column_labels=False, show_colorbar=True, show_legends=False,
-    strip_height=0.035,
+    fig_size=(3, 2.5), title=None, vlim=2.5, cmap=None, interpolation="antialiased",
+    age_colors=None, sex_colors=None, show_age_strip=True, age_strip_annot="",
+    show_sex_strip=False, show_age_labels=True, show_column_labels=False, show_colorbar=False,
+    show_legends=False, strip_height=0.035,
     title_size=14, label_size=10.5, tick_size=8.5, legend_size=8.5, background="white",
     ink="dark", dpi=300, formats=("png", "svg"), file_name="concept/heatmap_sharp")
