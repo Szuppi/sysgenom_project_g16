@@ -1119,6 +1119,8 @@ def draw_trajectories(entries, layout, file_name, fig_size, n_cols, share_y, tit
 #
 # * **TRANSIENT**: peak at P6–P14 that exceeds both P4 and Adult by ≥ `min_peak`
 # * **UP**: Spearman ρ(age order, means) ≥ `min_rho`; **DOWN**: ρ ≤ −`min_rho`
+# * **NONE**: everything else, e.g. dips in mid-development, flat profiles or
+#   weak trends (|ρ| < `min_rho`); drawn in slate grey and titled "Unclassified"
 #
 # Within each shape the `n_trajectories` most significant terms are kept,
 # skipping near-duplicates. Red boxes mark ages whose age-vs-rest contrast has
@@ -1163,7 +1165,7 @@ def go_term_shape(term, genes, min_rho, min_peak):
     elif rho <= -min_rho:
         shape = "DOWN"
     else:
-        shape = None
+        shape = "NONE"
     return shape, rho, AGES[peak], rise
 
 
@@ -1216,7 +1218,9 @@ def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
                          file_name="go/trajectories"):
     """Pick and draw the most significant GO terms of each trajectory shape.
 
-    `same_figure[shape]` puts a shape's terms in panels on one canvas (`fig_size`);
+    `shapes` takes any of "DOWN", "UP", "TRANSIENT" and "NONE" (terms matching none
+    of the three). `same_figure[shape]` puts a shape's terms in panels on one
+    canvas (`fig_size`);
     otherwise each term is its own figure (`separate_fig_size`). `genes` chooses
     the genes each trajectory averages; `show_gene_info` writes their count under
     each panel title. `show_other_genes` adds a thinner, lighter line for the mean
@@ -1224,6 +1228,9 @@ def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
     {shape: DataFrame} of the chosen terms.
     """
     shapes = list(shapes)
+    unknown = [shape for shape in shapes if shape not in SHAPE_NAMES]
+    if unknown:
+        raise ValueError(f"Unknown shapes {unknown}; use {list(SHAPE_NAMES)}")
     same_figure = same_figure or {shape: True for shape in shapes}
     th = theme(background, ink)
     colors = colors or th["shapes"]
@@ -1276,8 +1283,9 @@ def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
 
 
 trajectory_terms = plot_go_trajectories(
-    shapes=["DOWN", "UP", "TRANSIENT"], n_trajectories=3,
-    same_figure={"DOWN": False, "UP": False, "TRANSIENT": False}, genes="leading_edge",
+    shapes=["DOWN", "UP", "TRANSIENT", "NONE"], n_trajectories=3,
+    same_figure={"DOWN": False, "UP": False, "TRANSIENT": False, "NONE": False},
+    genes="leading_edge",
     min_rho=0.8, min_peak=0.3, max_overlap=0.8, significance_alpha=0.05, gene_scale="zscore",
     y_limits="profile", show_gene_info=True, show_other_genes=True, other_line_color=None,
     other_line_width=1.6, other_line_alpha=1.0, colors=None,

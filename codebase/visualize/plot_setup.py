@@ -54,13 +54,16 @@ AGE_DAYS = [4, 6, 8, 10, 14]  # Adult (P180) is placed after an axis break.
 SEX_MARKERS = {"female": "o", "male": "^"}
 SEX_LABELS = {"female": "Female", "male": "Male"}
 SHAPES = ["DOWN", "UP", "TRANSIENT"]
-SHAPE_NAMES = {"DOWN": "Decreasing", "UP": "Increasing", "TRANSIENT": "Transient"}
+# "NONE": significant GO terms that match none of the three shapes.
+SHAPE_NAMES = {"DOWN": "Decreasing", "UP": "Increasing", "TRANSIENT": "Transient",
+               "NONE": "Unclassified"}
 
 PALETTES = {
     "light": {
         "fg": "#1d1d1f", "muted": "#5f6368", "grid": "#e8e8e8", "solid": "#ffffff",
         "marker_edge": "#ffffff", "neutral": "#c5cbd1", "gene_line": "#c8c8c8",
         "lower": "#2a6a9e", "higher": "#b4472a", "transient": "#7b4fa6",
+        "unclassified": "#5d6b7a",
         "sets": ["#0e7c78", "#c98a0c", "#8b3f8e"],
         "sex": {"female": "#d7d7d7", "male": "#6e6e6e"},
         "significance": "#e0201b",
@@ -71,6 +74,7 @@ PALETTES = {
         "fg": "#ececec", "muted": "#a3a3a3", "grid": "#303030", "solid": "#000000",
         "marker_edge": "#000000", "neutral": "#4f565c", "gene_line": "#5a5a5a",
         "lower": "#6aaee0", "higher": "#f08a5d", "transient": "#b48ddb",
+        "unclassified": "#aab4bf",
         "sets": ["#3cc4bd", "#f2b33d", "#d07fd3"],
         "sex": {"female": "#5c5c5c", "male": "#cfcfcf"},
         "significance": "#ff3b30",
@@ -90,7 +94,8 @@ def theme(background="white", ink="dark"):
     th = dict(PALETTES["dark" if dark else "light"])
     lo, hi = th["viridis"]
     th["ages"] = [to_hex(mpl.colormaps["viridis"](v)) for v in np.linspace(lo, hi, len(AGES))]
-    th["shapes"] = {"DOWN": th["lower"], "UP": th["higher"], "TRANSIENT": th["transient"]}
+    th["shapes"] = {"DOWN": th["lower"], "UP": th["higher"], "TRANSIENT": th["transient"],
+                    "NONE": th["unclassified"]}
     th["cmap"] = LinearSegmentedColormap.from_list("diverging", th["diverging"])
     th["dark"] = dark
     face = {"white": "#ffffff", "black": "#000000", "transparent": "none"}[background]
