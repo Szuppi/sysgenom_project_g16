@@ -48,9 +48,11 @@ Each figure is saved as PNG and as SVG. SVG text stays text, so it can be edited
 | `plot_concept_pca(unstructured_points(...))` | `concept/pca_unstructured` | Synthetic points spread over a jittered 4 × 3 grid with ages dealt at random: no main axis, and the age path zig-zags |
 | `plot_concept_heatmap(row_order="shuffled", blur=25)` | `concept/heatmap_blurred` | The real heatmap z-scores with the genes in random order and smoothed along the genes |
 | `plot_concept_heatmap(row_order="profile", blur=0)` | `concept/heatmap_sharp` | The real heatmap, genes in k-means profile order |
+| `plot_concept_trajectory(shape=...)` | `concept/trajectory_{decreasing,increasing,transient}` | The first GO term `plot_go_trajectories` picks for each shape (leading-edge genes, z-scored VST age means, gene IQR band), smoothed with a smoothing spline |
 
 - The PCA points are synthetic, so the axes carry no numbers. `variance=(a, b)` writes made-up percentages into the axis titles.
 - `unstructured_points` redraws layouts (seeded) until the two mice of an age are `pair_distance` apart, the age centroids have no trend along either axis (`max_age_trend`), no direction holds more than `max_main_axis` of the variance, and the centroid path crosses itself at least `min_crossings` times.
+- The trajectory terms are fixed in `TRAJECTORY_TERMS` (GO:0022613, GO:0048167, GO:0001525); `term=` picks another. `smoothing` (default 1) is the spline penalty on the age axis rescaled to 0–1, and 0 runs the curve through the age means. By default only the axis titles and the first and last age are shown; the labels of the real trajectories (all ages, y ticks, age means, zero line, axis break, dashed Adult segment, legend, term label, title) are options.
 - Smoothing genes in random order averages the colours away, so `keep_intensity=True` (default) rescales the smoothed values to the spread of the unsmoothed matrix. The blurred heatmap's colours are then no longer the genes' z-scores. `contrast` multiplies the values afterwards (1 = unchanged).
 
 ## Choices worth knowing
