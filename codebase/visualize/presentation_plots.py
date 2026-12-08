@@ -219,7 +219,6 @@ plot_pca(fig_size=(6.6, 4.6), title="PCA of the 12 L4 samples", point_size=90,
          tick_size=9.5, legend_size=9, annot_size=7.5, background="white", ink="dark",
          dpi=300, formats=("png", "svg"), file_name="pca/pca_scatter")
 
-
 # %%
 def plot_scree(n_pcs=11, fig_size=(6.4, 4.4), title="Variance explained by each component",
                per_pc_color=None, cumulative_color=None, line_width=2.0, marker_size=7,
@@ -278,7 +277,6 @@ plot_scree(n_pcs=11, fig_size=(6.4, 4.4), title="Variance explained by each comp
            title_size=14, label_size=11, tick_size=9.5, legend_size=9, annot_size=8,
            background="white", ink="dark", dpi=300, formats=("png", "svg"),
            file_name="pca/pca_scree")
-
 
 # %% [markdown]
 # ## 2 · Sample dendrogram
@@ -358,7 +356,6 @@ plot_dendrogram(fig_size=(7.0, 3.8), title="Hierarchical clustering of the sampl
                 title_size=14, label_size=11, tick_size=9.5, legend_size=9, annot_size=8.5,
                 background="white", ink="dark", dpi=300, formats=("png", "svg"),
                 file_name="clustering/sample_dendrogram")
-
 
 # %% [markdown]
 # ## 3 · Heatmap of the age-associated genes
@@ -488,7 +485,6 @@ plot_heatmap(fig_size=(9, 6), title="Age-associated genes", vlim=2.5, cmap=None,
              background="white", ink="dark", dpi=300, formats=("png", "svg"),
              file_name="clustering/age_heatmap")
 
-
 # %% [markdown]
 # ## 4 · Stage contrasts (Wald tests)
 # Sex-adjusted DESeq2 Wald contrasts from the six-age model. "P6–P10" is the
@@ -595,7 +591,6 @@ plot_volcano("Adult vs P14", fig_size=(5.6, 4.8), title="Adult vs P14",
              show_grid=False, title_size=14, label_size=11, tick_size=9.5, annot_size=8,
              count_size=10, background="white", ink="dark", dpi=300, formats=("png", "svg"),
              file_name="contrasts/volcano_adult_vs_p14")
-
 
 # %% [markdown]
 # ## 5 · GO Biological Process enrichment across ages
@@ -797,7 +792,7 @@ GO_NES_LIMIT = float(np.ceil(GO_NES.loc[go_best.loc[go_best["padj"] < .05, "ID"]
 GO_PADJ_LIMIT = 1e-10
 
 overview_terms = plot_go_matrix(
-    n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.05, color_by="padj",
+    n_rows=15, terms=None, max_overlap=0.8, significance_alpha=0.05, color_by="padj",
     show_nes=True, show_padj=False, outline_significant=False, outline_color=None,
     outline_width=1.1, cell_gap=0.06, nes_limit=GO_NES_LIMIT, padj_limit=GO_PADJ_LIMIT,
     cmap=None, age_colors=None, color_headers=True, label_wrap=46, show_go_ids=False,
@@ -807,7 +802,6 @@ overview_terms = plot_go_matrix(
     title="GO Biological Processes: each age vs the other five", title_size=14,
     label_size=9, tick_size=10.5, annot_size=7.5, legend_size=9, background="white",
     ink="dark", dpi=300, formats=("png", "svg"), file_name="go/go_matrix_top20")
-
 
 # %% [markdown]
 # ## Trajectory helpers
@@ -1123,7 +1117,6 @@ def draw_trajectories(entries, layout, file_name, fig_size, n_cols, share_y, tit
             name = file_name if layout != "separate" else f"{file_name}_{group[0]['key']}"
             save_figure(fig, name, formats, dpi, background)
 
-
 # %% [markdown]
 # ## 6 · GO trajectories by shape
 # Candidate terms: adjusted p < `significance_alpha` in at least one age-vs-rest
@@ -1343,7 +1336,7 @@ trajectory_terms = plot_go_trajectories(
     min_rho=0.8, min_peak=0.3, max_overlap=0.8, significance_alpha=0.05, gene_scale="zscore",
     y_limits="profile", show_gene_info=True, show_other_genes=True, other_line_color=None,
     other_line_width=1.6, other_line_alpha=1.0, colors=None,
-    fig_size=(12.0, 4.2), separate_fig_size=(3, 4.0), n_cols=3, share_y=True,
+    fig_size=(12.0, 4.2), separate_fig_size=(9, 6), n_cols=3, share_y=True,
     title="{shape} GO trajectories", title_size=14, panel_title_size=10.5,
     panel_title_wrap=34, label_size=10.5, tick_size=9, legend_size=9, line_width=2.6,
     marker_size=30, show_markers=True, band="genes_iqr", band_alpha=0.22,
@@ -1392,7 +1385,6 @@ for shape, table in trajectory_terms.items():
         display(table)
     else:
         print(table.to_string(index=False))
-
 
 # %% [markdown]
 # ## 7 · Oligodendrocytes
@@ -1480,7 +1472,6 @@ plot_upset(fig_size=(7.2, 4.4), title="Shared leading-edge genes of the myelin G
            label_size=10.5, tick_size=9.5, annot_size=9.5, background="white", ink="dark",
            dpi=300, formats=("png", "svg"), file_name="oligodendrocytes/upset_leading_edges")
 
-
 # %%
 def plot_oligo_trajectories(sets=("Precursor markers", "Differentiation markers",
                                   "Myelin markers"),
@@ -1544,7 +1535,6 @@ plot_oligo_trajectories(
     dpi=300, formats=("png", "svg"),
     file_name="oligodendrocytes/marker_trajectories")
 
-
 # %% [markdown]
 # Optional: each marker gene on its own axis (log₂ normalized counts). Set
 # `show_marker_genes = True` to draw it.
@@ -1602,7 +1592,6 @@ if show_marker_genes:
         show_axis_break=True, dashed_adult_segment=True, show_grid=True, y_limits="profile",
         show_legend=True, legend_loc="best", background="white", ink="dark", dpi=300,
         formats=("png", "svg"), file_name="oligodendrocytes/marker_genes")
-
 
 # %% [markdown]
 # ## 8 · Barrel cortex
