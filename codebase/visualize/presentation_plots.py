@@ -643,7 +643,8 @@ def plot_go_matrix(n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.
                    padj_limit=None, cmap=None, age_colors=None, color_headers=True,
                    label_wrap=46, show_go_ids=False, show_colorbar=True, colorbar_shrink=0.5,
                    show_cutoff_on_colorbar=True, show_direction_labels=True,
-                   fig_size=(7.4, 9.0),
+                   row_blocks=None, block_line_color=None, block_line_width=1.2,
+                   show_block_labels=True, fig_size=(7.4, 9.0),
                    title="GO Biological Processes: each age vs the other five",
                    title_size=14, label_size=9, tick_size=10.5, annot_size=7.5,
                    legend_size=9, background="white", ink="dark", dpi=300,
@@ -661,6 +662,11 @@ def plot_go_matrix(n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.
 
     With `terms=None` the `n_rows` best-ranked terms are shown; otherwise the
     given terms, in that order (first `n_rows`).
+
+    `row_blocks` splits the rows into consecutive blocks, as a list of
+    (name, number of rows): a rule in `block_line_color` (`None` = the ink) is
+    drawn between blocks, and `show_block_labels` writes each name to the right
+    of its block's first row. `fig_size=None` is 9 wide and grows with the rows.
     """
     if color_by not in {"padj", "nes"}:
         raise ValueError("color_by must be 'padj' or 'nes'")
@@ -670,6 +676,9 @@ def plot_go_matrix(n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.
     outline_color = outline_color or th["significance"]
     ids = list(terms)[:n_rows] if terms is not None else top_go_terms(
         n_rows, max_overlap, significance_alpha)
+    if row_blocks is not None and sum(n for _, n in row_blocks) != len(ids):
+        raise ValueError("row_blocks must add up to the number of rows")
+    fig_size = fig_size or (9.0, 1.5 + 0.32 * len(ids))
     nes = GO_NES.loc[ids, AGES]
     padj = GO_PADJ.loc[ids, AGES]
     if color_by == "nes":
@@ -709,6 +718,18 @@ def plot_go_matrix(n_rows=20, terms=None, max_overlap=0.8, significance_alpha=0.
                     ax.add_patch(Rectangle(corner, 1 - cell_gap, 1 - cell_gap, fill=False,
                                            edgecolor=outline_color, lw=outline_width,
                                            joinstyle="miter", zorder=3))
+        if row_blocks:
+            start, edges = 0, [-.5 + cell_gap / 2, len(AGES) - .5 - cell_gap / 2]
+            for block, (name, n) in enumerate(row_blocks):
+                if block:  # In the white gap between the two blocks' cells.
+                    ax.plot(edges, [start - .5] * 2,
+                            color=block_line_color or th["fg"], lw=block_line_width,
+                            solid_capstyle="butt", zorder=4)
+                if show_block_labels:
+                    ax.text(len(AGES) - .5 + .12, start - .5 + cell_gap, name,
+                            ha="left", va="top", fontsize=legend_size,
+                            color=th["muted"], clip_on=False)
+                start += n
         ax.set_xlim(-.5, len(AGES) - .5)
         ax.set_ylim(len(ids) - .5, -.5)
         ax.xaxis.tick_top()
@@ -781,7 +802,8 @@ overview_terms = plot_go_matrix(
     outline_width=1.1, cell_gap=0.06, nes_limit=GO_NES_LIMIT, padj_limit=GO_PADJ_LIMIT,
     cmap=None, age_colors=None, color_headers=True, label_wrap=46, show_go_ids=False,
     show_colorbar=True, colorbar_shrink=0.5, show_cutoff_on_colorbar=True,
-    show_direction_labels=True, fig_size=(9, 6.0),
+    show_direction_labels=True, row_blocks=None, block_line_color=None,
+    block_line_width=1.2, show_block_labels=True, fig_size=(9, 6.0),
     title="GO Biological Processes: each age vs the other five", title_size=14,
     label_size=9, tick_size=10.5, annot_size=7.5, legend_size=9, background="white",
     ink="dark", dpi=300, formats=("png", "svg"), file_name="go/go_matrix_top20")
@@ -1215,7 +1237,9 @@ def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
                          sig_box_color=None, sig_box_linewidth=1.4, sig_box_style="-",
                          significance_label="Age vs rest: adj. p < 0.05", show_legend=True,
                          background="white", ink="dark", dpi=300, formats=("png", "svg"),
-                         file_name="go/trajectories"):
+                         file_name="go/trajectories", combined_matrix=True,
+                         matrix_shape_order=("DOWN", "NONE", "TRANSIENT", "UP"),
+                         within_block="significance", matrix_options=None):
     """Pick and draw the most significant GO terms of each trajectory shape.
 
     `shapes` takes any of "DOWN", "UP", "TRANSIENT" and "NONE" (terms matching none
@@ -1224,13 +1248,21 @@ def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
     otherwise each term is its own figure (`separate_fig_size`). `genes` chooses
     the genes each trajectory averages; `show_gene_info` writes their count under
     each panel title. `show_other_genes` adds a thinner, lighter line for the mean
-    of all the term's genes (skipped with `genes="all"`). Returns
-    {shape: DataFrame} of the chosen terms.
+    of all the term's genes (skipped with `genes="all"`).
+
+    `combined_matrix` also draws one GO matrix of all chosen terms, one block per
+    shape in `matrix_shape_order` (shapes without terms are skipped, plotted
+    shapes missing from it come last). `within_block` orders a block's rows:
+    "significance" (the order of the trajectories) or "best_age" (P4 to Adult).
+    `matrix_options` go to `plot_go_matrix`. Returns {shape: DataFrame} of the
+    chosen terms.
     """
     shapes = list(shapes)
     unknown = [shape for shape in shapes if shape not in SHAPE_NAMES]
     if unknown:
         raise ValueError(f"Unknown shapes {unknown}; use {list(SHAPE_NAMES)}")
+    if within_block not in {"significance", "best_age"}:
+        raise ValueError("within_block must be 'significance' or 'best_age'")
     same_figure = same_figure or {shape: True for shape in shapes}
     th = theme(background, ink)
     colors = colors or th["shapes"]
@@ -1279,6 +1311,28 @@ def plot_go_trajectories(shapes=("DOWN", "UP", "TRANSIENT"), n_trajectories=3,
             sig_box_style=sig_box_style, significance_label=significance_label,
             show_legend=show_legend, legend_loc="best", th=th, background=background,
             dpi=dpi, formats=formats)
+    if combined_matrix:
+        order = [s for s in matrix_shape_order if s in shapes]
+        order += [s for s in shapes if s not in order]
+        ids, blocks = [], []
+        for shape in order:
+            table = selected[shape]
+            if table.empty:
+                continue
+            if within_block == "best_age":  # Stable: ties keep significance order.
+                table = table.sort_values("best_age", key=lambda a: a.map(AGES.index),
+                                          kind="stable")
+            ids += table["ID"].tolist()
+            blocks.append((SHAPE_NAMES[shape], len(table)))
+        if ids:
+            options = {"significance_alpha": significance_alpha, "outline_significant": False,
+                       "nes_limit": GO_NES_LIMIT, "padj_limit": GO_PADJ_LIMIT,
+                       "fig_size": None, "title": "GO trajectories: enrichment by shape",
+                       "background": background, "ink": ink, "dpi": dpi,
+                       "formats": formats, "file_name": "go/go_matrix_trajectories",
+                       **(matrix_options or {})}
+            plot_go_matrix(n_rows=len(ids), terms=ids, max_overlap=None, row_blocks=blocks,
+                           **options)
     return selected
 
 
@@ -1299,7 +1353,19 @@ trajectory_terms = plot_go_trajectories(
     on_age_axis=True, sig_box_width=None, sig_box_height=None, sig_box_pad=4, sig_box_color=None,
     sig_box_linewidth=1.4, sig_box_style="-", significance_label="Age vs rest: adj. p < 0.05",
     show_legend=True, background="white", ink="dark", dpi=300, formats=("png", "svg"),
-    file_name="go/trajectories")
+    file_name="go/trajectories", combined_matrix=True,
+    matrix_shape_order=("DOWN", "NONE", "TRANSIENT", "UP"), within_block="significance",
+    matrix_options=dict(
+        significance_alpha=0.05, color_by="padj", show_nes=True, show_padj=False,
+        outline_significant=False, outline_color=None, outline_width=1.1, cell_gap=0.06,
+        nes_limit=GO_NES_LIMIT, padj_limit=GO_PADJ_LIMIT, cmap=None, age_colors=None,
+        color_headers=True, label_wrap=46, show_go_ids=False, show_colorbar=True,
+        colorbar_shrink=0.5, show_cutoff_on_colorbar=True, show_direction_labels=True,
+        block_line_color=None, block_line_width=1.2, show_block_labels=True,
+        fig_size=None, title="GO trajectories: enrichment by shape", title_size=14,
+        label_size=9, tick_size=10.5, annot_size=7.5, legend_size=9, background="white",
+        ink="dark", dpi=300, formats=("png", "svg"),
+        file_name="go/go_matrix_trajectories"))
 
 # The GO matrix rows of the chosen terms, one figure per shape.
 for shape, table in trajectory_terms.items():
@@ -1312,7 +1378,8 @@ for shape, table in trajectory_terms.items():
         nes_limit=GO_NES_LIMIT, padj_limit=GO_PADJ_LIMIT, cmap=None, age_colors=None,
         color_headers=True, label_wrap=46, show_go_ids=False, show_colorbar=True,
         colorbar_shrink=0.5, show_cutoff_on_colorbar=True, show_direction_labels=True,
-        fig_size=(7.4, 1.0 + 0.55 * len(table)),
+        row_blocks=None, block_line_color=None, block_line_width=1.2,
+        show_block_labels=True, fig_size=(7.4, 1.0 + 0.55 * len(table)),
         title=f"{SHAPE_NAMES[shape]} GO trajectories: enrichment", title_size=13,
         label_size=9, tick_size=10.5, annot_size=7.5, legend_size=9, background="white",
         ink="dark", dpi=300, formats=("png", "svg"),
